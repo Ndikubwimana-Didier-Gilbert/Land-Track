@@ -36,9 +36,32 @@ class PublicApplicationTests(TestCase):
     def test_stats_api(self):
         make_case()
         data = self.client.get(reverse("registry:api_stats")).json()
-        self.assertEqual(set(data), {"parcels", "applications", "open_cases", "overdue_cases"})
-        self.assertEqual(data["parcels"], 1)
+        self.assertEqual(set(data), {"open_cases", "on_hold_cases", "overdue_cases", "paid_to_families"})
         self.assertEqual(data["open_cases"], 1)
+        self.assertEqual(data["on_hold_cases"], 1)  # no claimants yet
+        self.assertEqual(data["paid_to_families"], 0)
+
+    def test_home_page_explains_rights_and_papers(self):
+        page = self.client.get(reverse("registry:home")).content.decode()
+        for text in ("Your rights", "Art. 28", "Art. 38", "Papers to bring", "Succession document",
+                     "Proof of right", "Payment stuck?", "Ombudsman"):
+            self.assertIn(text, page)
+
+    def test_papers_to_bring_match_the_claimant_checklist(self):
+        from cases.models import Claim, ClaimDocument
+        from registry.views import papers_to_bring
+        labels = dict(ClaimDocument.DocType.choices)
+        rows = dict(papers_to_bring())
+        for who, relationship in (("Registered owner", "owner"), ("Spouse", "spouse"),
+                                  ("Child, sibling or other heir", "child"),
+                                  ("Anyone else, for example a buyer", "other")):
+            expected = [labels[d] for d in Claim(relationship=relationship).required_documents()]
+            self.assertEqual(rows["Everyone"] + rows[who], expected, who)
+
+    def test_finished_and_retracted_cases_are_not_open(self):
+        for n, stage in enumerate(("paid", "closed", "retracted")):
+            make_case(stage=stage, parcel=make_parcel(upi=f"1/01/01/01/{200 + n}"))
+        self.assertEqual(self.client.get(reverse("registry:api_stats")).json()["open_cases"], 0)
 
 
 class StaffRegistryTests(TestCase):
