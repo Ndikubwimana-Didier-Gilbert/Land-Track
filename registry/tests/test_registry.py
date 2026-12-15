@@ -1,0 +1,108 @@
+from django.test import TestCase
+from django.urls import reverse
+
+from cases.tests.helpers import make_case, make_parcel, make_staff
+from registry.models import Application, Location, Owner, Ownership, Parcel
+
+
+def application_data(location, **overrides):
+    data = {"full_name": "Uwase Aline", "national_id": "1199080000000123", "phone": "0788000000",
+            "location": location.pk, "size_sqm": 600, "land_use": "residential"}
+    data.update(overrides)
+    return data
+
+
+class PublicApplicationTests(TestCase):
+    def setUp(self):
+        self.location = Location.objects.create(district="Gasabo", sector="Kimironko")
+
+    def test_apply_creates_application_with_reference(self):
+        response = self.client.post(reverse("registry:apply"), application_data(self.location))
+        app = Application.objects.get()
+        self.assertRegex(app.reference, r"^APP-\d{4}-\d{5}$")
+        self.assertContains(response, app.reference)
+
+    def test_national_id_must_be_16_digits(self):
+        response = self.client.post(reverse("registry:apply"),
+                                    application_data(self.location, national_id="12345"))
+        self.assertEqual(Application.objects.count(), 0)
+        self.assertContains(response, "exactly 16 digits")
+
+    def test_track_shows_status(self):
+        app = Application.objects.create(**{**application_data(self.location), "location": self.location})
+        response = self.client.get(reverse("registry:track_application"), {"reference": app.reference.lower()})
+        self.assertContains(response, "Submitted")
+
+    def test_stats_api(self):
+        make_case()
+        data = self.client.get(reverse("registry:api_stats")).json()
+        self.assertEqual(set(data), {"parcels", "applications", "open_cases", "overdue_cases"})
+        self.assertEqual(data["parcels"], 1)
+        self.assertEqual(data["open_cases"], 1)
+
+
+class StaffRegistryTests(TestCase):
+    def setUp(self):
+        self.user = make_staff()
+        self.client.login(username="officer", password="pw-12345!")
+        self.location = Location.objects.create(district="Gasabo", sector="Kimironko")
+
+    def make_application(self, **kw):
+        return Application.objects.create(**{**application_data(self.location), "location": self.location, **kw})
+
+    def test_approve_creates_owner_parcel_and_full_ownership(self):
+        app = self.make_application()
+        self.client.post(reverse("registry:application_detail", args=[app.pk]),
+                         {"approve": "1", "upi": "1/02/03/04/5678"})
+        app.refresh_from_db()
+        self.assertEqual(app.status, "approved")
+        self.assertEqual(app.processed_by, self.user)
+        self.assertEqual(app.parcel.upi, "1/02/03/04/5678")
+        ownership = Ownership.objects.get(parcel=app.parcel)
+        self.assertEqual((ownership.owner.national_id, ownership.share_percent), ("1199080000000123", 100))
+
+    def test_approve_reuses_existing_owner(self):
+        Owner.objects.create(full_name="Uwase Aline", national_id="1199080000000123")
+        app = self.make_application()
+        self.client.post(reverse("registry:application_detail", args=[app.pk]),
+                         {"approve": "1", "upi": "1/02/03/04/5678"})
+        self.assertEqual(Owner.objects.count(), 1)
+
+    def test_duplicate_upi_is_refused(self):
+        make_parcel(upi="1/02/03/04/5678")
+        app = self.make_application()
+        response = self.client.post(reverse("registry:application_detail", args=[app.pk]),
+                                    {"approve": "1", "upi": "1/02/03/04/5678"})
+        self.assertContains(response, "already registered")
+        app.refresh_from_db()
+        self.assertEqual(app.status, "submitted")
+
+    def test_reject_records_reason(self):
+        app = self.make_application()
+        self.client.post(reverse("registry:application_detail", args=[app.pk]),
+                         {"reject": "1", "reason": "Boundary overlap"})
+        app.refresh_from_db()
+        self.assertEqual((app.status, app.rejection_reason), ("rejected", "Boundary overlap"))
+
+    def test_parcel_shares_must_total_100(self):
+        a = Owner.objects.create(full_name="A", national_id="1198080000000001")
+        b = Owner.objects.create(full_name="B", national_id="1198080000000002")
+        data = {"upi": "1/01/01/01/1", "location": self.location.pk, "size_sqm": 400,
+                "land_use": "residential", "ownerships-TOTAL_FORMS": "2",
+                "ownerships-INITIAL_FORMS": "0", "ownerships-MIN_NUM_FORMS": "1",
+                "ownerships-MAX_NUM_FORMS": "1000",
+                "ownerships-0-owner": a.pk, "ownerships-0-share_percent": "60",
+                "ownerships-1-owner": b.pk, "ownerships-1-share_percent": "30"}
+        response = self.client.post(reverse("registry:parcel_add"), data)
+        self.assertContains(response, "add up to 90%")
+        self.assertEqual(Parcel.objects.count(), 0)
+        data["ownerships-1-share_percent"] = "40"
+        self.client.post(reverse("registry:parcel_add"), data)
+        self.assertEqual(Parcel.objects.get().owners.count(), 2)
+
+    def test_deleting_used_location_is_blocked(self):
+        make_parcel()
+        used = Location.objects.get(district="Bugesera")
+        response = self.client.post(reverse("registry:location_delete", args=[used.pk]), follow=True)
+        self.assertContains(response, "other records still use it")
+        self.assertTrue(Location.objects.filter(pk=used.pk).exists())
