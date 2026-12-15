@@ -4,7 +4,7 @@ from django.utils import timezone
 from registry.forms import BootstrapMixin
 from registry.models import national_id_validator
 
-from .models import Case, Claim, Payment, Project
+from .models import Case, Claim, Payment, Project, ValuationItem, ValuationReport
 from .validators import validate_scan
 
 DATE_INPUT = forms.DateInput(attrs={"type": "date"})
@@ -42,6 +42,19 @@ class CaseValuationForm(BootstrapMixin, forms.ModelForm):
         fields = ["valuation_amount", "report_approved_on", "approved_on", "works_started_on"]
         widgets = {"report_approved_on": DATE_INPUT, "approved_on": DATE_INPUT,
                    "works_started_on": DATE_INPUT}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        report = getattr(self.instance, "valuation_report", None) if self.instance.pk else None
+        if self.instance.pk and self.instance.payments_started:
+            field = self.fields["valuation_amount"]
+            field.disabled = True
+            field.help_text = "Payments have started, so the valuation can no longer change."
+        elif report and report.items.exists():
+            # The total comes from the valuation items, so it can't be typed in here.
+            field = self.fields["valuation_amount"]
+            field.disabled = True
+            field.help_text = "Calculated from the valuation items below."
 
     def clean_report_approved_on(self):
         return not_in_future(self.cleaned_data["report_approved_on"], "The report approval date")
@@ -142,11 +155,44 @@ class DocumentReceivedForm(BootstrapMixin, forms.Form):
         return received_on
 
 
+class ValuationReportForm(BootstrapMixin, forms.ModelForm):
+    class Meta:
+        model = ValuationReport
+        fields = ["valuer_name", "valuer_irpv_number", "price_edition", "report_date"]
+        widgets = {"report_date": DATE_INPUT}
+
+    def clean_report_date(self):
+        return not_in_future(self.cleaned_data["report_date"], "The report date")
+
+
+class ValuationItemForm(BootstrapMixin, forms.ModelForm):
+    class Meta:
+        model = ValuationItem
+        fields = ["category", "description", "amount"]
+
+
 class PaymentForm(BootstrapMixin, forms.ModelForm):
     class Meta:
         model = Payment
         fields = ["amount", "paid_on", "reference"]
         widgets = {"paid_on": DATE_INPUT}
+
+    def __init__(self, *args, claim=None, **kwargs):
+        self.claim = claim
+        super().__init__(*args, **kwargs)
+
+    def clean_amount(self):
+        amount = self.cleaned_data["amount"]
+        if amount <= 0:
+            raise forms.ValidationError("The amount must be more than zero.")
+        balance = self.claim.balance if self.claim else None
+        if balance is not None and amount > balance:
+            raise forms.ValidationError(
+                f"This is more than the claimant's remaining balance of {balance:,.0f} RWF.")
+        return amount
+
+    def clean_paid_on(self):
+        return not_in_future(self.cleaned_data["paid_on"], "The payment date")
 
 
 class TrackCaseForm(BootstrapMixin, forms.Form):

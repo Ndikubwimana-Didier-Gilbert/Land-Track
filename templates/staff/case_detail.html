@@ -25,6 +25,42 @@
       </div>
     </section>
 
+    <section class="panel">
+      <h2>Valuation items</h2>
+      <p class="small text-body-secondary">What is on the land and what it is worth (Art. 27). The case total is the sum of these lines.</p>
+      {% if valuation_report and valuation_report.items.all %}
+      <table class="table table-sm align-middle">
+        <thead><tr><th>Type</th><th>Description</th><th class="text-end">Value</th><th></th></tr></thead>
+        <tbody>
+        {% for item in valuation_report.items.all %}
+          <tr><td>{{ item.get_category_display }}</td><td>{{ item.description }}</td>
+            <td class="text-end num text-nowrap">{{ item.amount|rwf }}</td>
+            <td class="text-end">{% if not case.payments_started %}<form method="post" action="{% url 'cases:valuation_item_delete' item.pk %}">{% csrf_token %}<button class="btn btn-sm btn-link text-danger p-0">Remove</button></form>{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr><td colspan="2">Disturbance allowance, 5% (Art. 28)</td><td class="text-end num text-nowrap">{{ case.disturbance_allowance|rwf }}</td><td></td></tr>
+          <tr class="fw-bold"><td colspan="2">Fair compensation</td><td class="text-end num text-nowrap">{{ case.fair_compensation|rwf }}</td><td></td></tr>
+        </tfoot>
+      </table>
+      {% endif %}
+      {% if not case.payments_started %}
+      <form method="post" action="{% url 'cases:valuation_item_add' case.reference %}" class="row g-2 align-items-end" novalidate>{% csrf_token %}
+        <div class="col-sm-3"><label class="form-label small" for="id_category">Type</label>{{ item_form.category }}</div>
+        <div class="col-sm-5"><label class="form-label small" for="id_description">Description</label>{{ item_form.description }}</div>
+        <div class="col-sm-2"><label class="form-label small" for="id_amount">Value (RWF)</label>{{ item_form.amount }}</div>
+        <div class="col-sm-2"><button class="btn btn-sm btn-outline-primary w-100">Add line</button></div>
+      </form>
+      {% endif %}
+      <details class="mt-3">
+        <summary class="fw-bold small">Valuer and reference prices{% if valuation_report.valuer_irpv_number %}: {{ valuation_report.valuer_name }}, IRPV {{ valuation_report.valuer_irpv_number }}{% endif %}</summary>
+        <form method="post" action="{% url 'cases:valuation_report_update' case.reference %}" class="mt-2">{% csrf_token %}
+          {% with form=report_form %}{% include "includes/form_fields.html" %}{% endwith %}
+          <button class="btn btn-sm btn-outline-primary">Save valuation basis</button>
+        </form>
+      </details>
+    </section>
+
     <section>
       <div class="page-head mt-2"><h2 class="mb-0">Claimants</h2></div>
       {% for claim in claims %}
@@ -36,7 +72,7 @@
             </div>
             <div class="d-flex align-items-start gap-2">
               <span class="badge text-bg-{{ claim.status|status_colour }}">{{ claim.get_status_display }}</span>
-              {% if not claim.payment %}
+              {% if not claim.payments.all %}
               <form method="post" action="{% url 'cases:claim_status' claim.pk %}" class="d-flex gap-1">{% csrf_token %}
                 {% if claim.status != "verified" %}<button class="btn btn-sm btn-outline-primary" name="status" value="verified">Verify</button>{% endif %}
                 {% if claim.status != "rejected" %}<button class="btn btn-sm btn-outline-danger" name="status" value="rejected">Reject</button>{% endif %}
@@ -93,14 +129,26 @@
             {% endfor %}
           </div>
 
-          {% if claim.status == "verified" and not claim.payment %}
+          {% if claim.status == "verified" %}
+          <div class="money-row mt-3">
+            <div><span>Assessed</span><strong class="num">{{ claim.assessed_amount|rwf }}</strong></div>
+            <div><span>Paid</span><strong class="num">{{ claim.paid_total|rwf }}</strong></div>
+            <div><span>Balance</span><strong class="num {% if claim.balance %}text-danger{% else %}text-success{% endif %}">{{ claim.balance|rwf }}</strong></div>
+          </div>
+          {% if not claim.fully_paid %}
             <p class="mt-2 mb-0 small">Payment goes to: <strong>{{ claim.payment_destination_label }}</strong> (Art. 38)</p>
           {% endif %}
-          {% if claim.payment %}
-            <p class="mt-2 mb-0 text-success">Paid {{ claim.payment.amount|rwf }} on {{ claim.payment.paid_on|date:"j M Y" }} to {{ claim.payment.get_destination_display|lower }} (ref {{ claim.payment.reference }}).</p>
-          {% elif claim.status == "verified" and case.stage == "ready" %}
-            <a class="btn btn-sm btn-primary mt-2" href="{% url 'cases:payment_add' claim.pk %}">Record payment</a>
+          {% for p in claim.payments.all %}
+            <p class="mt-1 mb-0 small text-success">Paid {{ p.amount|rwf }} on {{ p.paid_on|date:"j M Y" }} to {{ p.get_destination_display|lower }} (ref {{ p.reference }}).</p>
+          {% endfor %}
           {% endif %}
+          <div class="d-flex flex-wrap gap-2 mt-2">
+            {% if claim.status == "verified" and case.stage == "ready" and not claim.fully_paid %}
+              <a class="btn btn-sm btn-primary" href="{% url 'cases:payment_add' claim.pk %}">Record payment</a>
+            {% endif %}
+            {% if claim.status == "verified" %}<a class="btn btn-sm btn-outline-primary" href="{% url 'cases:claim_receipt' claim.pk %}">Payment statement</a>{% endif %}
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'cases:documents_receipt' claim.pk %}">Papers receipt</a>
+          </div>
         </article>
       {% empty %}
         <p class="text-body-secondary">No claimants yet. Add the first one below.</p>

@@ -128,3 +128,13 @@ h3 { font-size: 1.15rem; }
 .login-box { max-width: 26rem; margin: 2rem auto; }
 .text-bg-info { color: #fff !important; }
 .doc-row .scan-input { width: 14rem; }
+.money-row { display: flex; flex-wrap: wrap; gap: 1.5rem; padding: .6rem .8rem; background: var(--lt-paper); border-radius: .4rem; }
+.money-row span { display: block; font-size: .8rem; color: #5b6b7a; }
+.receipt { max-width: 52rem; }
+.signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin: 2.5rem 0 1rem; }
+.signatures div { border-top: 1px solid var(--lt-ink); padding-top: .4rem; font-size: .9rem; }
+@media print {
+  .site-nav, .staff-bar, .site-footer, .no-print, .skip-link, .messages { display: none !important; }
+  body { background: #fff; font-size: 11pt; }
+  .panel { border-color: #999; break-inside: avoid; }
+}

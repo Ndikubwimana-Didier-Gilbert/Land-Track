@@ -1,0 +1,73 @@
+{% extends "base.html" %}{% load landtrack %}
+{% block title %}Payment statement {{ case.reference }}{% endblock %}
+{% block content %}
+<div class="receipt">
+  <div class="page-head">
+    <div>
+      <h1>Compensation payment statement</h1>
+      <p class="mb-0">Case <strong class="num">{{ case.reference }}</strong>: {{ case.project.name }} ({{ case.project.project_owner }}). Parcel <span class="num">{{ case.parcel.upi }}</span>, {{ case.parcel.location }}.</p>
+    </div>
+    <button class="btn btn-outline-primary no-print" onclick="window.print()">Print</button>
+  </div>
+
+  <section class="panel">
+    <h2>Claimant</h2>
+    <dl class="row mb-0">
+      <dt class="col-sm-4">Name</dt><dd class="col-sm-8">{{ claim.full_name }}</dd>
+      <dt class="col-sm-4">National ID</dt><dd class="col-sm-8 num">{{ claim.national_id }}</dd>
+      <dt class="col-sm-4">Relationship to the land</dt><dd class="col-sm-8">{{ claim.get_relationship_display }}</dd>
+      <dt class="col-sm-4">Agreed share</dt><dd class="col-sm-8">{% if claim.share_percent %}{{ claim.share_percent }}%{% else %}Not agreed{% endif %}</dd>
+      <dt class="col-sm-4">Paid to (Art. 38)</dt><dd class="col-sm-8">{{ claim.payment_destination_label }}</dd>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <h2>Valuation of the property</h2>
+    <table class="table table-sm mb-0">
+      <thead><tr><th>Type</th><th>Description</th><th class="text-end">Value</th></tr></thead>
+      <tbody>
+      {% for item in items %}
+        <tr><td>{{ item.get_category_display }}</td><td>{{ item.description }}</td><td class="text-end num text-nowrap">{{ item.amount|rwf }}</td></tr>
+      {% empty %}
+        <tr><td colspan="2">Land and assets (not itemised)</td><td class="text-end num text-nowrap">{{ case.valuation_amount|rwf }}</td></tr>
+      {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><td colspan="2">Disturbance allowance, 5% (Art. 28)</td><td class="text-end num text-nowrap">{{ case.disturbance_allowance|rwf }}</td></tr>
+        <tr class="fw-bold"><td colspan="2">Fair compensation for the whole parcel</td><td class="text-end num text-nowrap">{{ case.fair_compensation|rwf }}</td></tr>
+      </tfoot>
+    </table>
+  </section>
+
+  <section class="panel">
+    <h2>Payments to this claimant</h2>
+    <table class="table table-sm">
+      <thead><tr><th>Date</th><th>Paid to</th><th>Bank reference</th><th class="text-end">Amount</th></tr></thead>
+      <tbody>
+      {% for p in payments %}
+        <tr><td>{{ p.paid_on|date:"j M Y" }}</td><td>{{ p.get_destination_display }}</td><td class="num">{{ p.reference }}</td><td class="text-end num text-nowrap">{{ p.amount|rwf }}</td></tr>
+      {% empty %}
+        <tr><td colspan="4" class="text-body-secondary">No payment yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="money-row">
+      <div><span>Assessed amount ({{ claim.share_percent|default:"?" }}% of fair compensation)</span><strong class="num">{{ claim.assessed_amount|rwf }}</strong></div>
+      <div><span>Total paid</span><strong class="num">{{ claim.paid_total|rwf }}</strong></div>
+      <div><span>Balance still owed</span><strong class="num {% if claim.balance %}text-danger{% endif %}">{{ claim.balance|rwf }}</strong></div>
+    </div>
+    {% if claim.balance %}
+      <p class="hold mt-3 mb-0"><strong>Not paid in full.</strong> {{ claim.balance|rwf }} is still owed. The claimant should not sign that they have been paid in full.</p>
+    {% elif claim.fully_paid %}
+      <p class="clear mt-3 mb-0"><strong>Paid in full.</strong> The assessed amount has been received.</p>
+    {% endif %}
+  </section>
+
+  <div class="signatures">
+    <div>Claimant's signature or fingerprint</div>
+    <div>Land officer: {{ user.get_full_name|default:user.username }}</div>
+  </div>
+  <p class="small text-body-secondary">Issued on {{ today|date:"j M Y" }} by LandTrack. Law N° 32/2015 on expropriation in the public interest, Art. 28, 35–38.</p>
+  <p class="no-print"><a href="{% url 'cases:case_detail' case.reference %}">Back to the case</a></p>
+</div>
+{% endblock %}

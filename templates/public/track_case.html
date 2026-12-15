@@ -45,18 +45,28 @@
       <p>Status: <span class="badge text-bg-{{ my_claim.status|status_colour }}">{{ my_claim.get_status_display }}</span>
         {% if my_claim.share_percent %}Your agreed share: <strong>{{ my_claim.share_percent }}%</strong>{% endif %}</p>
       <table class="table table-sm mb-0">
-        <thead><tr><th>Paper</th><th>Status</th><th>Received</th><th>Copy kept by land office</th></tr></thead>
+        <thead><tr><th>Paper</th><th>Status</th><th>Received</th><th>Copy kept (fingerprint)</th></tr></thead>
         <tbody>
         {% for doc in my_claim.documents.all %}
           <tr><td>{{ doc.get_doc_type_display }}</td>
               <td><span class="badge text-bg-{{ doc.status|status_colour }}">{{ doc.get_status_display }}</span></td>
               <td>{{ doc.received_on|date:"j M Y"|default:"-" }}</td>
-              <td>{% if doc.scan %}Yes{% else %}-{% endif %}</td></tr>
+              <td>{% if doc.scan %}Yes <span class="num small">{{ doc.short_fingerprint }}</span>{% else %}-{% endif %}</td></tr>
         {% endfor %}
         </tbody>
       </table>
-      {% if my_claim.payment %}<p class="mt-3 mb-0 text-success">Paid {{ my_claim.payment.amount|rwf }} on {{ my_claim.payment.paid_on|date:"j M Y" }} to {{ my_claim.payment.get_destination_display|lower }}.</p>
-      {% elif my_claim.status == "verified" %}<p class="mt-3 mb-0">Your compensation will be paid to: <strong>{{ my_claim.payment_destination_label }}</strong> (Art. 38 of Law N° 32/2015).</p>{% endif %}
+      {% if my_claim.status == "verified" %}
+      <div class="money-row mt-3">
+        <div><span>You are owed</span><strong class="num">{{ my_claim.assessed_amount|rwf }}</strong></div>
+        <div><span>Paid so far</span><strong class="num">{{ my_claim.paid_total|rwf }}</strong></div>
+        <div><span>Still to pay</span><strong class="num">{{ my_claim.balance|rwf }}</strong></div>
+      </div>
+      {% for p in my_claim.payments.all %}
+        <p class="mt-2 mb-0 text-success">Paid {{ p.amount|rwf }} on {{ p.paid_on|date:"j M Y" }} to {{ p.get_destination_display|lower }}.</p>
+      {% endfor %}
+      {% if not my_claim.fully_paid %}<p class="mt-2 mb-0">Your compensation will be paid to: <strong>{{ my_claim.payment_destination_label }}</strong> (Art. 38 of Law N° 32/2015).</p>{% endif %}
+      {% if my_claim.balance %}<p class="mt-2 mb-0 small">Do not sign that you were paid in full while a balance remains.</p>{% endif %}
+      {% endif %}
     </section>
     {% elif asked_for_claim %}
     <div class="alert alert-secondary">No claim on this case matches that national ID. If you believe you have a right to this land, contact your district land office.</div>

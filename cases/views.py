@@ -13,8 +13,11 @@ from registry.models import DISTRICTS, Application, Owner, Parcel
 from .forms import (
     CaseOpenForm, CaseValuationForm, ClaimDetailsForm, ClaimForm, DocumentReceivedForm,
     ExtensionForm, PaymentArrangementsForm, PaymentForm, ProjectForm, StageForm, TrackCaseForm,
+    ValuationItemForm, ValuationReportForm,
 )
-from .models import Case, Claim, ClaimDocument, Payment, Project, log_event
+from .models import (
+    Case, Claim, ClaimDocument, Payment, Project, ValuationItem, ValuationReport, log_event, sha256_of,
+)
 
 SCAN_CONTENT_TYPES = {".pdf": "application/pdf", ".png": "image/png",
                       ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
@@ -149,7 +152,8 @@ def case_open(request):
 def case_detail(request, reference):
     case = get_object_or_404(Case.objects.select_related("project", "parcel__location"),
                              reference=reference)
-    claims = case.claims.prefetch_related("documents").select_related("payment")
+    claims = case.claims.prefetch_related("documents", "payments")
+    report = getattr(case, "valuation_report", None)
     return render(request, "staff/case_detail.html", {
         "case": case,
         "claims": claims,
@@ -157,6 +161,9 @@ def case_detail(request, reference):
         "hold_reasons": case.hold_reasons(),
         "valuation_form": CaseValuationForm(instance=case),
         "extension_form": ExtensionForm(instance=case),
+        "valuation_report": report,
+        "report_form": ValuationReportForm(instance=report),
+        "item_form": ValuationItemForm(),
         "arrangements_form": PaymentArrangementsForm(instance=case),
         "stage_form": StageForm(initial={"stage": case.stage}),
         "claim_form": ClaimForm(case=case),
@@ -291,8 +298,8 @@ def claim_status(request, pk):
     if new_status not in (Claim.Status.VERIFIED, Claim.Status.REJECTED, Claim.Status.PENDING):
         messages.error(request, "Unknown claim status.")
         return back_to_case(claim.case)
-    if hasattr(claim, "payment"):
-        messages.error(request, "This claimant has already been paid; the claim cannot change.")
+    if claim.payments.exists():
+        messages.error(request, "This claimant has already received a payment; the claim cannot change.")
         return back_to_case(claim.case)
     claim.status = new_status
     claim.save(update_fields=["status"])
@@ -325,6 +332,8 @@ def document_update(request, pk):
         document.status = ClaimDocument.Status.MISSING
         document.received_on = None
         document.scan.delete(save=False)  # it was the wrong paper, so drop its scan too
+        document.scan_sha256 = ""
+        document.received_by = None
         document.save()
         log_event(case, f"Document marked missing: {document.get_doc_type_display()}",
                   request.user, note=document.claim.full_name)
@@ -334,11 +343,14 @@ def document_update(request, pk):
     if not form.is_valid():
         show_form_errors(request, form)
         return back_to_case(case)
+    if document.status != ClaimDocument.Status.RECEIVED:
+        document.received_by = request.user
     document.status = ClaimDocument.Status.RECEIVED
     document.received_on = form.cleaned_data["received_on"]
     upload = form.cleaned_data["scan"]
     if upload:
         document.scan.delete(save=False)  # replace any earlier scan
+        document.scan_sha256 = sha256_of(upload)
         document.scan.save(upload.name, upload, save=False)
     document.save()
     action = f"Document received: {document.get_doc_type_display()}"
@@ -365,8 +377,11 @@ def document_scan(request, pk):
 def payment_add(request, pk):
     claim = get_object_or_404(Claim.objects.select_related("case"), pk=pk)
     case = claim.case
-    if claim.status != Claim.Status.VERIFIED or hasattr(claim, "payment"):
-        messages.error(request, "Only verified claimants without a payment can be paid.")
+    if claim.status != Claim.Status.VERIFIED:
+        messages.error(request, "Only verified claimants can be paid.")
+        return back_to_case(case)
+    if claim.balance is not None and claim.balance <= 0:
+        messages.error(request, f"{claim.full_name} has already received their full assessed amount.")
         return back_to_case(case)
     if case.stage != Case.Stage.READY:
         messages.error(request, "Move the case to 'Ready for payment' before recording payments.")
@@ -382,22 +397,116 @@ def payment_add(request, pk):
                                 "treasury (Art. 38).")
         return back_to_case(case)
 
-    suggested = None
-    if case.fair_compensation and claim.share_percent:
-        suggested = (case.fair_compensation * claim.share_percent / 100).quantize(1)
-    form = PaymentForm(request.POST or None,
-                       initial={"amount": suggested, "paid_on": timezone.localdate()})
+    form = PaymentForm(request.POST or None, claim=claim,
+                       initial={"amount": claim.balance, "paid_on": timezone.localdate()})
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
             payment = form.save(commit=False)
             payment.claim = claim
             payment.destination = destination
             payment.save()
+            balance = claim.balance
             log_event(case, "Payment recorded", request.user,
-                      note=f"{claim.full_name}: {payment.amount} RWF to "
-                           f"{payment.get_destination_display().lower()}")
+                      note=f"{claim.full_name}: {payment.amount:,.0f} RWF to "
+                           f"{payment.get_destination_display().lower()}"
+                           + (f"; balance {balance:,.0f} RWF" if balance is not None else ""))
         messages.success(request, f"Payment to {claim.full_name} recorded.")
-        return back_to_case(case)
+        return redirect("cases:claim_receipt", pk=claim.pk)
     return render(request, "staff/payment_form.html",
                   {"form": form, "claim": claim, "case": case,
                    "destination": claim.payment_destination_label()})
+
+
+# ---------------------------------------------------------------- staff: valuation
+
+
+def get_report(case):
+    report, _ = ValuationReport.objects.get_or_create(case=case)
+    return report
+
+
+@staff_required
+@require_POST
+def valuation_report_update(request, reference):
+    case = get_object_or_404(Case, reference=reference)
+    form = ValuationReportForm(request.POST, instance=get_report(case))
+    if not form.is_valid():
+        show_form_errors(request, form)
+        return back_to_case(case)
+    report = form.save()
+    log_event(case, "Valuation basis recorded", request.user,
+              note=f"Valuer {report.valuer_name or '-'} (IRPV {report.valuer_irpv_number or '-'}), "
+                   f"{report.get_price_edition_display() or 'reference prices not stated'}")
+    messages.success(request, "Valuation basis saved.")
+    return back_to_case(case)
+
+
+@staff_required
+@require_POST
+def valuation_item_add(request, reference):
+    case = get_object_or_404(Case, reference=reference)
+    if case.payments_started:
+        messages.error(request, "Payments have started, so the valuation can no longer change.")
+        return back_to_case(case)
+    form = ValuationItemForm(request.POST)
+    if not form.is_valid():
+        show_form_errors(request, form)
+        return back_to_case(case)
+    with transaction.atomic():
+        report = get_report(case)
+        item = form.save(commit=False)
+        item.report = report
+        item.save()
+        report.update_case_total()
+        log_event(case, f"Valuation item added: {item.get_category_display()}", request.user,
+                  note=f"{item.description}: {item.amount:,.0f} RWF")
+    messages.success(request, "Valuation item added.")
+    return back_to_case(case)
+
+
+@staff_required
+@require_POST
+def valuation_item_delete(request, pk):
+    item = get_object_or_404(ValuationItem.objects.select_related("report__case"), pk=pk)
+    case = item.report.case
+    if case.payments_started:
+        messages.error(request, "Payments have started, so the valuation can no longer change.")
+        return back_to_case(case)
+    with transaction.atomic():
+        report = item.report
+        item.delete()
+        report.update_case_total()
+        log_event(case, f"Valuation item removed: {item.get_category_display()}", request.user,
+                  note=f"{item.description}: {item.amount:,.0f} RWF")
+    messages.success(request, "Valuation item removed.")
+    return back_to_case(case)
+
+
+# ---------------------------------------------------------------- staff: receipts
+
+
+@staff_required
+def claim_receipt(request, pk):
+    """Printable statement: assessed amount, every payment, and the balance still owed."""
+    claim = get_object_or_404(Claim.objects.select_related("case__project", "case__parcel__location"),
+                              pk=pk)
+    case = claim.case
+    return render(request, "staff/claim_receipt.html", {
+        "claim": claim, "case": case,
+        "items": getattr(getattr(case, "valuation_report", None), "items", ValuationItem.objects.none()).all(),
+        "payments": claim.payments.all(),
+        "today": timezone.localdate(),
+    })
+
+
+@staff_required
+def documents_receipt(request, pk):
+    """Printable list of the papers received from one claimant, with scan fingerprints."""
+    claim = get_object_or_404(Claim.objects.select_related("case__project"), pk=pk)
+    documents = list(claim.documents.select_related("received_by"))
+    for document in documents:
+        document.fingerprint_ok = document.scan_matches_fingerprint()
+    return render(request, "staff/documents_receipt.html", {
+        "claim": claim, "case": claim.case, "documents": documents,
+        "today": timezone.localdate(),
+    })

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Papers receipt {{ case.reference }}{% endblock %}
+{% block content %}
+<div class="receipt">
+  <div class="page-head">
+    <div>
+      <h1>Receipt for papers handed in</h1>
+      <p class="mb-0">Case <strong class="num">{{ case.reference }}</strong>: {{ case.project.name }}. Claimant <strong>{{ claim.full_name }}</strong>, ID <span class="num">{{ claim.national_id }}</span>.</p>
+    </div>
+    <button class="btn btn-outline-primary no-print" onclick="window.print()">Print</button>
+  </div>
+
+  <section class="panel">
+    <table class="table table-sm align-middle mb-0">
+      <thead><tr><th>Paper</th><th>Status</th><th>Received on</th><th>Received by</th><th>Scan fingerprint</th></tr></thead>
+      <tbody>
+      {% for doc in documents %}
+        <tr>
+          <td>{{ doc.get_doc_type_display }}</td>
+          <td>{{ doc.get_status_display }}</td>
+          <td>{{ doc.received_on|date:"j M Y"|default:"-" }}</td>
+          <td>{{ doc.received_by.username|default:"-" }}</td>
+          <td class="num">{% if doc.scan_sha256 %}{{ doc.short_fingerprint }}
+              {% if doc.fingerprint_ok %}<span class="badge text-bg-success">file unchanged</span>
+              {% elif doc.fingerprint_ok is False %}<span class="badge text-bg-danger">file changed</span>{% endif %}
+            {% else %}-{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <p class="small">The land office confirms it received the papers marked "Received" on the dates shown. The fingerprint is the first 12 characters of the scan's SHA-256 hash: if a scan is later replaced or altered, the fingerprint no longer matches, so the original copy can always be proven.</p>
+
+  <div class="signatures">
+    <div>Claimant's signature or fingerprint</div>
+    <div>Land officer: {{ user.get_full_name|default:user.username }}</div>
+  </div>
+  <p class="small text-body-secondary">Issued on {{ today|date:"j M Y" }} by LandTrack.</p>
+  <p class="no-print"><a href="{% url 'cases:case_detail' case.reference %}">Back to the case</a></p>
+</div>
+{% endblock %}

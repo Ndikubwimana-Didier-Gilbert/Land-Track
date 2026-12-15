@@ -1,3 +1,4 @@
+import hashlib
 import os
 import uuid
 from datetime import timedelta
@@ -100,7 +101,8 @@ class Case(models.Model):
     parcel = models.ForeignKey(Parcel, on_delete=models.PROTECT, related_name="cases")
     valuation_amount = models.DecimalField(
         "Value of land and assets (RWF)", max_digits=14, decimal_places=0, null=True, blank=True,
-        help_text="Land, crops and buildings. The 5% disturbance allowance (Art. 28) is added automatically.",
+        help_text="Land, crops and buildings. Calculated from the valuation items once you add them. "
+                  "The 5% disturbance allowance (Art. 28) is added automatically.",
     )
     report_approved_on = models.DateField(
         "Valuation report approved by the expropriator on", null=True, blank=True,
@@ -400,7 +402,23 @@ class Case(models.Model):
         return "On hold: " + ", ".join(reasons)
 
     def unpaid_verified_claims(self):
-        return self.claims.filter(status=Claim.Status.VERIFIED, payment__isnull=True)
+        """Verified claimants who have no payment yet, or still have a balance to receive."""
+        return [c for c in self.claims.filter(status=Claim.Status.VERIFIED) if not c.fully_paid]
+
+    @property
+    def payments_started(self):
+        return Payment.objects.filter(claim__case=self).exists()
+
+    @property
+    def total_paid(self):
+        return Payment.objects.filter(claim__case=self).aggregate(
+            total=models.Sum("amount"))["total"] or Decimal("0")
+
+    @property
+    def balance(self):
+        if not self.fair_compensation:
+            return None
+        return self.fair_compensation - self.total_paid
 
     def stage_change_error(self, new_stage):
         """Return a message explaining why the stage can't change, or None if it can."""
@@ -418,12 +436,71 @@ class Case(models.Model):
         if new_stage == self.Stage.PAID:
             if not self.claims.filter(status=Claim.Status.VERIFIED).exists():
                 return "Cannot mark paid: there are no verified claimants."
-            unpaid = self.unpaid_verified_claims().count()
+            unpaid = len(self.unpaid_verified_claims())
             if unpaid:
-                return f"Cannot mark paid: {unpaid} verified claimant(s) have no payment recorded."
+                return (f"Cannot mark paid: {unpaid} verified claimant(s) have not received "
+                        f"their full assessed amount.")
+            if self.balance is not None and self.balance > 0:
+                return f"Cannot mark paid: {self.balance:,.0f} RWF of the fair compensation is still unpaid."
         if new_stage == self.Stage.RETRACTED and not self.is_open:
             return "Only an open case can be retracted."
         return None
+
+
+class ValuationReport(models.Model):
+    """The valuer's report for a case. One-to-One with Case (Art. 29-31)."""
+
+    class PriceEdition(models.TextChoices):
+        Y2018 = "2018", "2018 reference prices (Official Gazette)"
+        Y2021 = "2021", "2021 reference prices"
+        NEWER = "newer", "Newer edition"
+        MARKET = "market", "Market evidence only"
+
+    case = models.OneToOneField(Case, on_delete=models.CASCADE, related_name="valuation_report")
+    valuer_name = models.CharField(max_length=120, blank=True)
+    valuer_irpv_number = models.CharField(
+        "Valuer's IRPV registration number", max_length=30, blank=True,
+        help_text="Valuers must be certified by the Institute of Real Property Valuers (Art. 22).",
+    )
+    price_edition = models.CharField(
+        "Reference prices used", max_length=10, choices=PriceEdition.choices, blank=True,
+    )
+    report_date = models.DateField(null=True, blank=True)
+
+    def __str__(self):
+        return f"Valuation report for {self.case}"
+
+    @property
+    def total(self):
+        return self.items.aggregate(total=models.Sum("amount"))["total"] or Decimal("0")
+
+    def update_case_total(self):
+        """Keep Case.valuation_amount equal to the sum of the line items."""
+        self.case.valuation_amount = self.total if self.items.exists() else None
+        self.case.save(update_fields=["valuation_amount"])
+
+
+class ValuationItem(models.Model):
+    """One line of the valuation: what is on the land and what it is worth (Art. 27)."""
+
+    class Category(models.TextChoices):
+        LAND = "land", "Land"
+        BUILDING = "building", "Building or structure"
+        CROPS = "crops", "Crops"
+        TREES = "trees", "Trees"
+        OTHER = "other", "Other"
+
+    report = models.ForeignKey(ValuationReport, on_delete=models.CASCADE, related_name="items")
+    category = models.CharField(max_length=10, choices=Category.choices)
+    description = models.CharField(max_length=200, help_text='For example "Brick house, 3 rooms" or "40 avocado trees".')
+    amount = models.DecimalField("Value (RWF)", max_digits=14, decimal_places=0,
+                                 validators=[MinValueValidator(1)])
+
+    class Meta:
+        ordering = ["category", "pk"]
+
+    def __str__(self):
+        return f"{self.get_category_display()}: {self.description}"
 
 
 def _s(items):
@@ -497,6 +574,32 @@ class Claim(models.Model):
             for doc_type in self.required_documents() if doc_type not in have
         )
 
+    # ---- What this claimant is owed and has received --------------------
+    @property
+    def assessed_amount(self):
+        """Their share of fair compensation, or None until the share and valuation are known."""
+        fair = self.case.fair_compensation
+        if not fair or not self.share_percent:
+            return None
+        return (fair * self.share_percent / 100).quantize(Decimal("1"))
+
+    @property
+    def paid_total(self):
+        return self.payments.aggregate(total=models.Sum("amount"))["total"] or Decimal("0")
+
+    @property
+    def balance(self):
+        if self.assessed_amount is None:
+            return None
+        return self.assessed_amount - self.paid_total
+
+    @property
+    def fully_paid(self):
+        """Fully paid = balance is zero. Without a known share, at least one payment is needed."""
+        if self.balance is None:
+            return self.payments.exists()
+        return self.balance <= 0
+
     def payment_destination(self):
         """Where this claimant's compensation must be paid under Art. 38.
 
@@ -530,6 +633,14 @@ class Claim(models.Model):
         return not self.documents.filter(status=ClaimDocument.Status.MISSING).exists()
 
 
+def sha256_of(file):
+    """SHA-256 fingerprint of a file, read in chunks."""
+    digest = hashlib.sha256()
+    for chunk in file.chunks() if hasattr(file, "chunks") else iter(lambda: file.read(65536), b""):
+        digest.update(chunk)
+    return digest.hexdigest()
+
+
 def scan_upload_path(document, filename):
     """Random file name, so no personal names end up in file paths."""
     ext = os.path.splitext(filename)[1].lower()
@@ -558,6 +669,22 @@ class ClaimDocument(models.Model):
         upload_to=scan_upload_path, blank=True,
         help_text="Scanned copy (PDF, JPG or PNG). Stored privately; only staff can open it.",
     )
+    scan_sha256 = models.CharField("Scan fingerprint (SHA-256)", max_length=64, blank=True)
+    received_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="received_documents",
+    )
+
+    @property
+    def short_fingerprint(self):
+        return self.scan_sha256[:12] if self.scan_sha256 else ""
+
+    def scan_matches_fingerprint(self):
+        """Recompute the file's hash: True if unchanged, False if changed, None if no scan."""
+        if not self.scan or not self.scan_sha256:
+            return None
+        with self.scan.open("rb") as f:
+            return sha256_of(f) == self.scan_sha256
 
     class Meta:
         ordering = ["pk"]
@@ -577,7 +704,7 @@ def delete_scan_file(sender, instance, **kwargs):
 
 
 class Payment(models.Model):
-    """The payment made to one claimant. One-to-One with Claim."""
+    """One payment to a claimant. A claimant can receive several (for example a balance later)."""
 
     class Destination(models.TextChoices):
         # Art. 38 of Law N° 32/2015.
@@ -588,7 +715,7 @@ class Payment(models.Model):
         TREASURY_DISPUTE = "treasury_dispute", "Public treasury until the co-owners' dispute is resolved"
         TREASURY_NO_ACCOUNT = "treasury_no_account", "Public treasury (no account given within 30 days)"
 
-    claim = models.OneToOneField(Claim, on_delete=models.CASCADE, related_name="payment")
+    claim = models.ForeignKey(Claim, on_delete=models.CASCADE, related_name="payments")
     destination = models.CharField(max_length=20, choices=Destination.choices,
                                    default=Destination.OWN_ACCOUNT)
     amount = models.DecimalField("Amount (RWF)", max_digits=14, decimal_places=0)
