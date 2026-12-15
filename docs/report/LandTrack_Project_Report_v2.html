@@ -72,7 +72,7 @@
 <div class="stats">
   <div class="stat"><b>~12 million</b>land plots in Rwanda. Most are under half a hectare and many have several family owners.<br><i>KT Press, May 2026</i></div>
   <div class="stat"><b>1,000+</b>people may need to be traced and paid to clear just 2 hectares for a road or school.<br><i>KT Press, May 2026</i></div>
-  <div class="stat"><b>120 days</b>legal limit to pay land compensation after approval. A 5% penalty applies if payment is late.<br><i>Law N° 32/2015; KT Press, May 2026</i></div>
+  <div class="stat"><b>120 days</b>legal limit to pay after approval; if missed, expropriation is void unless both sides agree to continue and 5% is paid.<br><i>Law N° 32/2015, Art. 36–37</i></div>
   <div class="stat"><b>250 of 661</b>written Ombudsman complaints in 2025/26 were about land. 64 more were about compensation.<br><i>The New Times, 22 Oct 2026</i></div>
 </div>
 <ul>
@@ -97,7 +97,7 @@
   <tr><td><b>LAIS</b><br>(land registry)</td><td>Run by the National Land Authority. Links each parcel's map to its owner record by UPI. Handles titles, transfers and subdivisions. Connected to districts, banks and 15 other systems such as tax. Serves land offices, banks and owners.</td><td>Records registered rights only. It is not built to follow a compensation case or relatives who claim later.</td></tr>
   <tr><td><b>Irembo</b><br>(online portal)</td><td>Government portal for land applications: first registration, transfer by sale, succession or donation, subdivision, boundary correction. Serves individual applicants.</td><td>Processes one application at a time. It does not show several claimants on one parcel or a compensation case.</td></tr>
   <tr><td><b>LDMS</b><br>(dispute system)</td><td>Run by the NLA. People file disputes about <b>land boundaries and the 2008–2013 registration</b> at district level (Law 27/2021, Art. 73) and can appeal to the NLA within 30 days. Launched 20 June 2025 after a pilot from 19 March 2025 in Kigali, Bugesera, Nyagatare and Musanze. Has real-time case tracking and notifications.</td><td>Its legal scope is boundary and registration disputes. Compensation for expropriation falls under a separate 2015 law. We found no official description of per-claimant checks or a 120-day clock. (KT Press links LDMS to compensation delays but gives no detail.)</td></tr>
-  <tr><td><b>Compensation process</b><br>(Law N° 32/2015 on expropriation)</td><td>A valuer sets the value, the district or City of Kigali approves it, and payment is due within <b>120 days</b> of approval, plus 5% if late. Run by districts, the City of Kigali and the project owner (for example REG). Serves affected owners.</td><td>We found no public tracker for these cases. Owners report missing information and lost papers, and the Ombudsman still received 64 compensation complaints in 2025/26.</td></tr>
+  <tr><td><b>Compensation process</b><br>(Law N° 32/2015 on expropriation)</td><td>A certified valuer sets the value plus a 5% disturbance allowance (Art. 28). Payment is due within <b>120 days</b> of approval by the District/City of Kigali Council or Ministry (Art. 36). If not paid, the expropriation becomes null and void unless both sides agree to continue, after the expropriator pays 5% (Art. 37). Art. 38 says where money goes in disputes or without a bank account. Run by districts, the City of Kigali and project owners (for example REG).</td><td>We found no public tracker for these cases. Owners report missing information and lost papers, and the Ombudsman still received 64 compensation complaints in 2025/26.</td></tr>
   <tr class="ours"><td><b>LandTrack v2</b><br>(our project)</td><td>Django application: land registration plus compensation case tracking, with a real database and secure staff login.</td><td>Claimants per case, a document checklist per claimant, a hold flag with reasons, a 120-day clock and a case timeline.</td></tr>
 </table>
 <div class="two">
@@ -127,12 +127,14 @@
 <table>
   <tr><th style="width:34%">Problem found</th><th>Feature in LandTrack v2</th></tr>
   <tr><td>Many people claim one parcel and nobody can see who they are.</td><td><b>Claimants per case.</b> Opening a case adds the parcel's registered owners automatically; officers add spouses, children and other heirs. Each claim is pending, verified or rejected, with a share %.</td></tr>
-  <tr><td>Papers or bank details are missing or lost.</td><td><b>Document checklist.</b> The papers each claimant needs depend on their relationship (for example a spouse needs a marriage certificate and an heir a succession document). Each paper is missing or received, with the date it was received.</td></tr>
+  <tr><td>Papers or bank details are missing or lost.</td><td><b>Document checklist.</b> The papers each claimant needs depend on their relationship (for example married owners and spouses need a civil status certificate and proof of matrimonial regime under Art. 26, and an heir a succession document). Each paper is missing or received, with the date it was received.</td></tr>
   <tr><td>Payment is on hold and nobody explains why.</td><td><b>Automatic hold flag.</b> For example: "On hold: 3 claims not verified, 1 document missing". A case cannot be marked ready for payment while any reason remains, or marked paid until every verified claimant has a recorded payment.</td></tr>
-  <tr><td>The 120-day legal limit is hard to follow.</td><td><b>120-day clock.</b> Starts on the date the district approves the valuation; shows days left, turns amber in the last 30 days and red when overdue, and shows an estimated 5% late penalty.</td></tr>
+  <tr><td>Papers are lost or kept only on paper.</td><td><b>Scanned copies.</b> Staff attach a PDF or photo of each paper; files are checked, stored privately and opened only by signed-in staff.</td></tr>
+  <tr><td>The 120-day legal limit is hard to follow.</td><td><b>Legal clock (Art. 36–37).</b> Days left from the council or ministry approval; the case is marked <i>lapsed: null and void</i> when the 120 days pass unpaid, unless an extension is recorded with its 5% paid (at most one year). The 5% is calculated on fair compensation, including retraction cases, and the 120-day relocation period after payment is shown.</td></tr>
+  <tr><td>Money stays frozen by family disputes or missing bank accounts.</td><td><b>Where the money goes (Art. 38).</b> Each claimant's legal payment destination is shown: own account, joint account, mortgage bank, blocked account, or the public treasury (dispute, or no account within 30 days). The case no longer waits forever.</td></tr>
   <tr><td>Owners wait without answers; officials follow cases by hand.</td><td><b>Public case tracker with timeline</b>, and a <b>staff dashboard</b> that lists open cases by district, overdue and most urgent first.</td></tr>
 </table>
-<div class="callout"><b>Design assumption to confirm:</b> the clock is <b>not paused</b> during a family dispute. We read the law as counting the 120 days from approval, so a dispute explains a delay but does not stop the clock. If the law or practice says otherwise, this is one rule in the code and easy to change.</div>
+<div class="callout"><b>How we read the law.</b> Article numbers come from the English text of Law N° 32/2015 in the Official Gazette n° 35 of 31/08/2015; the Kinyarwanda text is authoritative and was not checked. The law does not tie Art. 36 (lapse) and Art. 37 (5% and extension) together cleanly; we model them as: the case lapses after 120 days unless both sides agree to continue, and the 5% is owed either way. A dispute never pauses the clock; Art. 38 sends the money to the public treasury instead.</div>
 
 <div class="figs">
   <figure><img src="img/public-case.png" alt="Public case tracker showing a case 30 days overdue with hold reasons and a timeline"><figcaption>Figure 1 (sample records). Public case tracker: stage, 120-day ruler, hold reasons and timeline. No claimant names or IDs are shown.</figcaption></figure>
@@ -175,10 +177,10 @@
   <tr><td>ownership</td><td>parcel, owner, share_percent (must total 100%)</td><td>Joint ownership with shares.</td></tr>
   <tr><td>application</td><td>reference, applicant details, status, processed_by, parcel</td><td>Approval creates the owner, the parcel and a 100% ownership.</td></tr>
   <tr><td>project</td><td>name, project_owner (e.g. REG), district, purpose</td><td><b>One-to-many</b>: one road or school affects many parcels.</td></tr>
-  <tr><td>case</td><td>reference, project, parcel, valuation_amount, approved_on, stage</td><td>One case per parcel per project; runs the 120-day clock.</td></tr>
+  <tr><td>case</td><td>reference, project, parcel, valuation, both approval dates, stage, extension dates, Art. 38 arrangements</td><td>One case per parcel per project; runs the legal clock.</td></tr>
   <tr><td>claim</td><td>case, name, national_id, relationship, share_percent, bank_account, status</td><td><b>One-to-many</b>: one case has many claimants.</td></tr>
-  <tr><td>claim_document</td><td>claim, doc_type, status, received_on</td><td>Replaces the planned <code>documents_ok</code> yes/no field, so each paper has a date.</td></tr>
-  <tr><td>payment</td><td>claim, amount, paid_on, reference</td><td><b>One-to-one</b> with claim; makes "paid" and lateness checkable.</td></tr>
+  <tr><td>claim_document</td><td>claim, doc_type, status, received_on, scan</td><td>Replaces the planned <code>documents_ok</code> yes/no field, so each paper has a date.</td></tr>
+  <tr><td>payment</td><td>claim, destination (Art. 38), amount, paid_on, reference</td><td><b>One-to-one</b> with claim; makes "paid", lateness and where money went checkable.</td></tr>
   <tr><td>case_event</td><td>case, action, note, done_by (staff user), date</td><td>Timeline, written automatically by every action.</td></tr>
 </table>
 
@@ -186,7 +188,7 @@
 <table>
   <tr><th style="width:8%">Phase</th><th>Work</th><th style="width:12%">Status</th></tr>
   <tr><td>1</td><td>LandTrack v1: registration, status tracking, admin review (11 pages, HTML/JS, deployed).</td><td class="done">Done</td></tr>
-  <tr><td>2</td><td>LandTrack v2 in Django: real database, secure login, claims, cases, document checklist, hold flag, 120-day clock, timeline, dashboard, all 416 sectors of Rwanda preloaded, and 38 automated tests.</td><td class="done">Done</td></tr>
+  <tr><td>2</td><td>LandTrack v2 in Django: real database, secure login, claims, cases, document checklist, hold flag, 120-day clock, timeline, dashboard, document scans, Law 32/2015 rules (Art. 26, 28, 35–38), all 416 sectors of Rwanda preloaded, and 67 automated tests.</td><td class="done">Done</td></tr>
   <tr><td>3</td><td>Deploy v2 online; SMS notifications to claimants when their case changes; a read-only API so other systems could look up a case by UPI.</td><td class="next">Next</td></tr>
 </table>
 
@@ -194,20 +196,20 @@
 <ul>
   <li>It is not connected to LAIS, Irembo or LDMS; UPIs and owners are entered by hand. The UPI field makes a later link possible.</li>
   <li>Version 2 runs on a local server for the demonstration; it is not deployed online yet.</li>
-  <li>The late penalty is a display-only estimate (5% of the valuation) and is not a legal calculation.</li>
+  <li>The 5% amounts and payment destinations follow our reading of the law; they guide officers but are not legal advice.</li>
   <li>Only locations are preloaded (30 districts, 416 sectors, from the 2022 census divisions). All other records are entered by staff, so the system starts empty.</li>
 </ul>
 
 <h2><span class="n">12</span>Summary of Contributions</h2>
 <ul>
-  <li><b>Facts re-checked.</b> Every figure was checked against its original article in November 2026, and the legal limits now also cite the law they come from.</li>
+  <li><b>Facts re-checked.</b> Every figure was checked against its original article in November 2026, and every legal rule cites its article of Law N° 32/2015, read from the Official Gazette.</li>
   <li><b>Working software.</b> A Django application with a real database, secure login and automated tests, not just an idea.</li>
   <li><b>Honest about existing systems.</b> We state what LAIS, Irembo and LDMS do and target one narrow gap.</li>
   <li><b>Privacy by design.</b> The public tracker never exposes other family members' personal data.</li>
 </ul>
 <p><b>Conclusion.</b> LandTrack began as a registration exercise. With claimants per case, a paper checklist, a hold flag that explains itself, a 120-day clock and a visible timeline, it helps citizens understand why a payment is on hold and helps officers manage shared-land cases faster and more fairly.</p>
 
-<p class="refs"><b>References.</b> [1] KT Press, "The Cost of Progress: Rwanda's Struggle with Land Compensation", 4 May 2026. [2] The New Times, "Land disputes top Ombudsman complaints as total cases rise 34.8%", 22 Oct 2026. [3] allAfrica / The New Times, "How New System Could Help to Address Land Disputes", 23 Jun 2025 (allafrica.com/stories/202506230414.html). [4] allAfrica / The New Times, "Kigali, Bugesera, Nyagatare, and Musanze Top List of Land Dispute Hotspots", Apr 2025 (allafrica.com/stories/202504220036.html). [5] allAfrica / The New Times, "Land Disputes Ease As Govt Fixes Boundary Errors", 18 Feb 2026 (allafrica.com/stories/202602180018.html). [6] National Land Authority, "Land Dispute Resolution", lands.rw. [7] allAfrica / The New Times, "Eastern Province to Begin Exercise to Address Unregistered Land, Demarcation Errors", Nov 2025 (allafrica.com/stories/202511030170.html). [8] The New Times, "PAC warns City of Kigali against expropriation before compensation", 25 Sep 2020. [9] KT Press, "Senate to Summon PM over Discrepancies in Compensation Procedures", Mar 2021. [10] The New Times, "Three more land services now accessible online in Rwanda", 20 Feb 2025; IremboGov Support, "How to apply for first land registration". [11] Africa-Press, "Electronic land title: What is the process of getting one"; FAO, "Rwanda Land Presentation", TAMP Kagera workshop, Aug 2011 (aerial images and UPI); UK Government research output, "Sustaining the success of the systematic land tenure registration in Rwanda" (village committees). [12] Republic of Rwanda, Law N° 32/2015 of 11/06/2015 relating to expropriation in the public interest, Official Gazette. [13] Republic of Rwanda, Law N° 058/2021 of 13/10/2021 relating to the protection of personal data and privacy, Official Gazette.</p>
+<p class="refs"><b>References.</b> [1] KT Press, "The Cost of Progress: Rwanda's Struggle with Land Compensation", 4 May 2026. [2] The New Times, "Land disputes top Ombudsman complaints as total cases rise 34.8%", 22 Oct 2026. [3] allAfrica / The New Times, "How New System Could Help to Address Land Disputes", 23 Jun 2025 (allafrica.com/stories/202506230414.html). [4] allAfrica / The New Times, "Kigali, Bugesera, Nyagatare, and Musanze Top List of Land Dispute Hotspots", Apr 2025 (allafrica.com/stories/202504220036.html). [5] allAfrica / The New Times, "Land Disputes Ease As Govt Fixes Boundary Errors", 18 Feb 2026 (allafrica.com/stories/202602180018.html). [6] National Land Authority, "Land Dispute Resolution", lands.rw. [7] allAfrica / The New Times, "Eastern Province to Begin Exercise to Address Unregistered Land, Demarcation Errors", Nov 2025 (allafrica.com/stories/202511030170.html). [8] The New Times, "PAC warns City of Kigali against expropriation before compensation", 25 Sep 2020. [9] KT Press, "Senate to Summon PM over Discrepancies in Compensation Procedures", Mar 2021. [10] The New Times, "Three more land services now accessible online in Rwanda", 20 Feb 2025; IremboGov Support, "How to apply for first land registration". [11] Africa-Press, "Electronic land title: What is the process of getting one"; FAO, "Rwanda Land Presentation", TAMP Kagera workshop, Aug 2011 (aerial images and UPI); UK Government research output, "Sustaining the success of the systematic land tenure registration in Rwanda" (village committees). [12] Republic of Rwanda, Law N° 32/2015 of 11/06/2015 relating to expropriation in the public interest, Official Gazette n° 35 of 31/08/2015 (minijust.gov.rw). [13] Republic of Rwanda, Law N° 058/2021 of 13/10/2021 relating to the protection of personal data and privacy, Official Gazette.</p>
 
 </body>
 </html>
