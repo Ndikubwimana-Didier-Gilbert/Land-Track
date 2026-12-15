@@ -145,6 +145,25 @@ class RequiredDocumentTests(TestCase):
         claim.save()
         self.assertTrue(claim.documents.filter(doc_type="regime", status="missing").exists())
 
+    def test_unticking_married_removes_the_empty_marriage_papers(self):
+        claim = add_claim(make_case(), relationship="owner", is_married=True)
+        claim.is_married = False
+        claim.save()
+        self.assertEqual(set(claim.documents.values_list("doc_type", flat=True)), {"id", "title"})
+
+    def test_unticking_married_keeps_papers_already_received(self):
+        claim = add_claim(make_case(), relationship="owner", is_married=True)
+        claim.documents.filter(doc_type="civil_status").update(status="received", received_on=days_ago(2))
+        claim.is_married = False
+        claim.save()
+        self.assertEqual(set(claim.documents.values_list("doc_type", flat=True)), {"id", "title", "civil_status"})
+
+    def test_a_spouse_keeps_the_marriage_papers_when_unticked(self):
+        claim = add_claim(make_case(), relationship="spouse", is_married=True)
+        claim.is_married = False
+        claim.save()
+        self.assertEqual(set(claim.documents.values_list("doc_type", flat=True)), {"id", "civil_status", "regime"})
+
 
 class PaymentDestinationTests(TestCase):
     """Art. 38: where the money goes."""
