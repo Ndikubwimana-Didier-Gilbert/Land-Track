@@ -135,8 +135,8 @@
 <div class="callout"><b>Design assumption to confirm:</b> the clock is <b>not paused</b> during a family dispute. We read the law as counting the 120 days from approval, so a dispute explains a delay but does not stop the clock. If the law or practice says otherwise, this is one rule in the code and easy to change.</div>
 
 <div class="figs">
-  <figure><img src="img/public-case.png" alt="Public case tracker showing a case 30 days overdue with hold reasons and a timeline"><figcaption>Figure 1. Public case tracker: stage, 120-day ruler, hold reasons and timeline. No claimant names or IDs are shown.</figcaption></figure>
-  <figure><img src="img/staff-dashboard.png" alt="Staff dashboard listing open cases, overdue first"><figcaption>Figure 2. Staff dashboard: open cases with overdue and most urgent first, and why each one is on hold.</figcaption></figure>
+  <figure><img src="img/public-case.png" alt="Public case tracker showing a case 30 days overdue with hold reasons and a timeline"><figcaption>Figure 1 (sample records). Public case tracker: stage, 120-day ruler, hold reasons and timeline. No claimant names or IDs are shown.</figcaption></figure>
+  <figure><img src="img/staff-dashboard.png" alt="Staff dashboard listing open cases, overdue first"><figcaption>Figure 2 (sample records). Staff dashboard: open cases with overdue and most urgent first, and why each one is on hold.</figcaption></figure>
 </div>
 
 <h2><span class="n">7</span>Privacy: Who Can See What</h2>
@@ -186,7 +186,7 @@
 <table>
   <tr><th style="width:8%">Phase</th><th>Work</th><th style="width:12%">Status</th></tr>
   <tr><td>1</td><td>LandTrack v1: registration, status tracking, admin review (11 pages, HTML/JS, deployed).</td><td class="done">Done</td></tr>
-  <tr><td>2</td><td>LandTrack v2 in Django: real database, secure login, claims, cases, document checklist, hold flag, 120-day clock, timeline, dashboard, demo data and 36 automated tests.</td><td class="done">Done</td></tr>
+  <tr><td>2</td><td>LandTrack v2 in Django: real database, secure login, claims, cases, document checklist, hold flag, 120-day clock, timeline, dashboard, all 416 sectors of Rwanda preloaded, and 38 automated tests.</td><td class="done">Done</td></tr>
   <tr><td>3</td><td>Deploy v2 online; SMS notifications to claimants when their case changes; a read-only API so other systems could look up a case by UPI.</td><td class="next">Next</td></tr>
 </table>
 
@@ -195,7 +195,7 @@
   <li>It is not connected to LAIS, Irembo or LDMS; UPIs and owners are entered by hand. The UPI field makes a later link possible.</li>
   <li>Version 2 runs on a local server for the demonstration; it is not deployed online yet.</li>
   <li>The late penalty is a display-only estimate (5% of the valuation) and is not a legal calculation.</li>
-  <li>All demo data is fictional; the demo staff password is for development only.</li>
+  <li>Only locations are preloaded (30 districts, 416 sectors, from the 2022 census divisions). All other records are entered by staff, so the system starts empty.</li>
 </ul>
 
 <h2><span class="n">12</span>Summary of Contributions</h2>
