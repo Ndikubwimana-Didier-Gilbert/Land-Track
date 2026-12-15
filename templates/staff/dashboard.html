@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% load landtrack %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Dashboard</h1>
+  <form method="get" class="d-flex gap-2 align-items-center">
+    <label for="district" class="form-label mb-0">District</label>
+    <select id="district" name="district" class="form-select" onchange="this.form.submit()">
+      <option value="">All districts</option>
+      {% for d in districts %}<option value="{{ d }}" {% if d == district %}selected{% endif %}>{{ d }}</option>{% endfor %}
+    </select>
+    <noscript><button class="btn btn-outline-primary">Filter</button></noscript>
+  </form>
+</div>
+
+<div class="stat-line mb-4">
+  {% for label, value in counts.items %}
+    <div {% if label == "Overdue cases" and value %}class="overdue"{% endif %}><strong>{{ value }}</strong>{{ label }}</div>
+  {% endfor %}
+</div>
+
+<section class="panel">
+  <h2>Open cases, most urgent first</h2>
+  {% include "staff/_case_table.html" %}
+</section>
+{% endblock %}

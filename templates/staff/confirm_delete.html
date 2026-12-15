@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ what|lower }}{% endblock %}
+{% block content %}
+<div class="col-lg-6">
+  <h1>Delete {{ what|lower }}?</h1>
+  <form method="post" class="panel mt-3">
+    {% csrf_token %}
+    <p>You are about to delete <strong>{{ object }}</strong>. This cannot be undone.</p>
+    <button class="btn btn-danger" type="submit">Delete {{ what|lower }}</button>
+    <a class="btn btn-link" href="{% url cancel_url %}">Keep it</a>
+  </form>
+</div>
+{% endblock %}

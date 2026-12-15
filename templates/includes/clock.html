@@ -1,0 +1,25 @@
+{# The 120-day ruler. Expects `case`. #}
+{% load landtrack %}
+{% if case.approved_on %}
+<div class="clock {{ case.clock_colour }}">
+  <div class="clock-head">
+    {% if not case.is_open %}
+      <div class="clock-days">{{ case.get_stage_display }}<small>clock stopped</small></div>
+    {% elif case.is_overdue %}
+      <div class="clock-days num">{{ case.days_left|abs_value }}<small>day{{ case.days_left|abs_value|pluralize }} overdue</small></div>
+    {% else %}
+      <div class="clock-days num">{{ case.days_left }}<small>day{{ case.days_left|pluralize }} left of 120</small></div>
+    {% endif %}
+    <div class="text-body-secondary">Approved on {{ case.approved_on|date:"j M Y" }}. Payment due by {{ case.deadline|date:"j M Y" }}.</div>
+  </div>
+  <div class="ruler" role="img" aria-label="{{ case.clock_percent }}% of the 120-day payment period has passed">
+    <div class="ruler-fill" style="width: {{ case.clock_percent }}%"></div>
+  </div>
+  <div class="ruler-scale" aria-hidden="true"><span>Day 0</span><span>30</span><span>60</span><span>90</span><span>120</span></div>
+  {% if case.estimated_penalty %}
+    <p class="mt-2 mb-0 text-danger">Payment is late. Estimated 5% late penalty: <strong>{{ case.estimated_penalty|rwf }}</strong>.</p>
+  {% endif %}
+</div>
+{% else %}
+<p class="text-body-secondary mb-0">The 120-day payment clock starts when the district approves the valuation. It has not been approved yet.</p>
+{% endif %}

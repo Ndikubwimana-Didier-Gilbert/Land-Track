@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% load landtrack %}
+{% block title %}Track application{% endblock %}
+{% block content %}
+<div class="row">
+  <div class="col-lg-7">
+    <h1>Track a registration application</h1>
+    <form method="get" class="panel mt-3">
+      {% include "includes/form_fields.html" %}
+      <button class="btn btn-primary" type="submit">Find application</button>
+    </form>
+
+    {% if application %}
+      <section class="panel" aria-live="polite">
+        <div class="d-flex justify-content-between align-items-start gap-3">
+          <h2 class="mb-0 num">{{ application.reference }}</h2>
+          <span class="badge fs-6 text-bg-{{ application.status|status_colour }}">{{ application.get_status_display }}</span>
+        </div>
+        <dl class="row mt-3 mb-0">
+          <dt class="col-sm-4">Sent on</dt><dd class="col-sm-8">{{ application.created_at|date:"j M Y" }}</dd>
+          <dt class="col-sm-4">Location</dt><dd class="col-sm-8">{{ application.location }}</dd>
+          {% if application.processed_at %}
+            <dt class="col-sm-4">Decided on</dt><dd class="col-sm-8">{{ application.processed_at|date:"j M Y" }}</dd>
+          {% endif %}
+          {% if application.parcel %}
+            <dt class="col-sm-4">Parcel UPI</dt><dd class="col-sm-8 num">{{ application.parcel.upi }}</dd>
+          {% endif %}
+          {% if application.rejection_reason %}
+            <dt class="col-sm-4">Reason</dt><dd class="col-sm-8">{{ application.rejection_reason }}</dd>
+          {% endif %}
+        </dl>
+      </section>
+    {% elif searched %}
+      <div class="alert alert-warning">No application has that reference. Check the number and try again; it looks like APP-2026-00001.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

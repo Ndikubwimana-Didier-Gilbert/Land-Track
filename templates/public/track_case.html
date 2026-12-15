@@ -1,0 +1,80 @@
+{% extends "base.html" %}{% load landtrack %}
+{% block title %}Track compensation{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <h1>Track compensation</h1>
+    <form method="get" class="panel mt-3">
+      {% include "includes/form_fields.html" %}
+      <button class="btn btn-primary w-100" type="submit">Check case</button>
+    </form>
+    <p class="small text-body-secondary">To protect families, this page never shows claimants' names or ID numbers. Each claimant can see only their own claim, by entering their own national ID.</p>
+  </div>
+
+  <div class="col-lg-8">
+  {% if case %}
+    <section class="panel" aria-live="polite">
+      <div class="d-flex flex-wrap justify-content-between gap-2">
+        <div>
+          <h2 class="mb-1 num">{{ case.reference }}</h2>
+          <p class="mb-0">{{ case.project.name }}, {{ case.parcel.location }}</p>
+        </div>
+      </div>
+      <div class="my-3">{% include "includes/stage_path.html" %}</div>
+      {% include "includes/clock.html" %}
+    </section>
+
+    {% if case.is_open %}
+    <section class="panel">
+      <h3>Is payment on hold?</h3>
+      {% with reasons=case.hold_reasons %}
+        {% if reasons %}
+          <div class="hold"><strong>Yes. Payment cannot go ahead until these are resolved:</strong>
+            <ul>{% for r in reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+          </div>
+        {% else %}
+          <div class="clear">Nothing is blocking payment. All claimants are verified and all papers are in.</div>
+        {% endif %}
+      {% endwith %}
+    </section>
+    {% endif %}
+
+    {% if my_claim %}
+    <section class="panel">
+      <h3>Your claim</h3>
+      <p>Status: <span class="badge text-bg-{{ my_claim.status|status_colour }}">{{ my_claim.get_status_display }}</span>
+        {% if my_claim.share_percent %}Your agreed share: <strong>{{ my_claim.share_percent }}%</strong>{% endif %}</p>
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Paper</th><th>Status</th><th>Received</th></tr></thead>
+        <tbody>
+        {% for doc in my_claim.documents.all %}
+          <tr><td>{{ doc.get_doc_type_display }}</td>
+              <td><span class="badge text-bg-{{ doc.status|status_colour }}">{{ doc.get_status_display }}</span></td>
+              <td>{{ doc.received_on|date:"j M Y"|default:"-" }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% if my_claim.payment %}<p class="mt-3 mb-0 text-success">Paid {{ my_claim.payment.amount|rwf }} on {{ my_claim.payment.paid_on|date:"j M Y" }}.</p>{% endif %}
+    </section>
+    {% elif asked_for_claim %}
+    <div class="alert alert-secondary">No claim on this case matches that national ID. If you believe you have a right to this land, contact your district land office.</div>
+    {% endif %}
+
+    <section class="panel">
+      <h3>What has happened so far</h3>
+      <ol class="timeline mt-3">
+      {% for event in case.events.all %}
+        <li><time datetime="{{ event.created_at|date:'c' }}">{{ event.created_at|date:"j M Y" }}</time>{{ event.action }}</li>
+      {% empty %}
+        <li>No actions recorded yet.</li>
+      {% endfor %}
+      </ol>
+    </section>
+  {% elif searched %}
+    <div class="alert alert-warning">No case has that reference. Check the number on your letter; it looks like CMP-2026-00001.</div>
+  {% else %}
+    <div class="panel text-body-secondary">Enter your case reference to see its stage, the days left of the 120-day limit, and anything holding payment up.</div>
+  {% endif %}
+  </div>
+</div>
+{% endblock %}

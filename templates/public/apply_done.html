@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Request sent{% endblock %}
+{% block content %}
+<div class="col-lg-7">
+  <h1>Registration request sent</h1>
+  <div class="clear my-4">
+    <p class="mb-1">Your reference number is</p>
+    <p class="fs-2 fw-bold num mb-0">{{ application.reference }}</p>
+  </div>
+  <p>Keep this number. You need it to check your request.</p>
+  <a class="btn btn-primary" href="{% url 'registry:track_application' %}?reference={{ application.reference }}">Check its status</a>
+</div>
+{% endblock %}

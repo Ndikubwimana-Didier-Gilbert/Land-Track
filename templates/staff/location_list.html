@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Locations{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Locations</h1><a class="btn btn-primary" href="{% url 'registry:location_add' %}">Add location</a></div>
+<section class="panel"><div class="table-responsive"><table class="table align-middle mb-0">
+  <thead><tr><th>District</th><th>Sector</th><th>Parcels</th><th></th></tr></thead>
+  <tbody>{% for l in locations %}
+    <tr><td>{{ l.district }}</td><td>{{ l.sector }}</td><td>{{ l.parcel_count }}</td>
+      <td class="text-end"><a class="btn btn-sm btn-link text-danger" href="{% url 'registry:location_delete' l.pk %}">Delete</a></td></tr>
+  {% empty %}<tr><td colspan="4" class="text-body-secondary">No locations yet.</td></tr>{% endfor %}</tbody>
+</table></div></section>
+{% endblock %}

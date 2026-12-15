@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Projects{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Public projects</h1><a class="btn btn-primary" href="{% url 'cases:project_add' %}">Add project</a></div>
+<section class="panel">
+<div class="table-responsive"><table class="table mb-0">
+  <thead><tr><th>Project</th><th>Paid by</th><th>District</th><th>Purpose</th><th>Cases</th></tr></thead>
+  <tbody>
+  {% for p in projects %}
+    <tr><td>{{ p.name }}</td><td>{{ p.project_owner }}</td><td>{{ p.district }}</td><td>{{ p.get_purpose_display }}</td>
+        <td><a href="{% url 'cases:case_list' %}?district={{ p.district }}">{{ p.cases.count }}</a></td></tr>
+  {% empty %}<tr><td colspan="5" class="text-body-secondary">No projects yet. Add the first one.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+</section>
+{% endblock %}

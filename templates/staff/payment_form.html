@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load landtrack %}
+{% block title %}Record payment{% endblock %}
+{% block content %}
+<div class="col-lg-6">
+  <h1>Record payment</h1>
+  <p>To <strong>{{ claim.full_name }}</strong> on case {{ case.reference }}.
+    {% if claim.share_percent %}Their share is {{ claim.share_percent }}% of {{ case.valuation_amount|rwf }}.{% endif %}</p>
+  <form method="post" class="panel" novalidate>{% csrf_token %}
+    {% include "includes/form_fields.html" %}
+    <button class="btn btn-primary">Record payment</button>
+    <a class="btn btn-link" href="{% url 'cases:case_detail' case.reference %}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

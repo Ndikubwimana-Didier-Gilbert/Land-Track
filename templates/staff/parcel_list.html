@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Parcels{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Parcels</h1>
+  <div class="d-flex gap-2"><form method="get"><label class="visually-hidden" for="district">District</label>
+    <select id="district" name="district" class="form-select" onchange="this.form.submit()"><option value="">All districts</option>
+      {% for d in districts %}<option value="{{ d }}" {% if d == district %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></form>
+  <a class="btn btn-primary" href="{% url 'registry:parcel_add' %}">Register parcel</a></div></div>
+<section class="panel"><div class="table-responsive"><table class="table align-middle mb-0">
+  <thead><tr><th>UPI</th><th>Location</th><th>Size</th><th>Use</th><th>Owners (share)</th><th></th></tr></thead>
+  <tbody>{% for p in parcels %}
+    <tr><td class="num">{{ p.upi }}</td><td>{{ p.location }}</td><td class="num">{{ p.size_sqm }} m²</td><td>{{ p.get_land_use_display }}</td>
+      <td>{% for o in p.ownerships.all %}{{ o.owner.full_name }} ({{ o.share_percent }}%){% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+      <td class="text-end text-nowrap"><a class="btn btn-sm btn-link" href="{% url 'cases:case_open' %}?parcel={{ p.pk }}">Open case</a>
+        <a class="btn btn-sm btn-link text-danger" href="{% url 'registry:parcel_delete' p.pk %}">Delete</a></td></tr>
+  {% empty %}<tr><td colspan="6" class="text-body-secondary">No parcels registered.</td></tr>{% endfor %}</tbody>
+</table></div></section>
+{% endblock %}

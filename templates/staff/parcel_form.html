@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Register parcel{% endblock %}
+{% block content %}
+<div class="col-lg-8">
+  <h1>Register parcel</h1>
+  <form method="post" class="panel mt-3" novalidate>{% csrf_token %}
+    {% include "includes/form_fields.html" %}
+    <h2 class="mt-4">Owners</h2>
+    <p class="text-body-secondary">Add every owner and their share. Shares must add up to 100%.</p>
+    {{ formset.management_form }}
+    {% if formset.non_form_errors %}<div class="alert alert-danger">{{ formset.non_form_errors|join:" " }}</div>{% endif %}
+    {% for f in formset %}
+      <div class="row g-2 mb-2">
+        {% for hidden in f.hidden_fields %}{{ hidden }}{% endfor %}
+        <div class="col-8"><label class="form-label small" for="{{ f.owner.id_for_label }}">Owner {{ forloop.counter }}</label>{{ f.owner }}
+          {% for e in f.owner.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+        <div class="col-4"><label class="form-label small" for="{{ f.share_percent.id_for_label }}">Share %</label>{{ f.share_percent }}
+          {% for e in f.share_percent.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+      </div>
+    {% endfor %}
+    <p class="small"><a href="{% url 'registry:owner_add' %}">Owner not listed? Add them first.</a></p>
+    <button class="btn btn-primary">Register parcel</button>
+    <a class="btn btn-link" href="{% url 'registry:parcel_list' %}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

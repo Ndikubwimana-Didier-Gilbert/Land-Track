@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% load landtrack %}
+{% block title %}{{ application.reference }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1 class="num">{{ application.reference }}</h1>
+  <span class="badge fs-6 text-bg-{{ application.status|status_colour }}">{{ application.get_status_display }}</span></div>
+<div class="row g-4">
+  <div class="col-lg-6"><section class="panel">
+    <dl class="row mb-0">
+      <dt class="col-sm-5">Applicant</dt><dd class="col-sm-7">{{ application.full_name }}</dd>
+      <dt class="col-sm-5">National ID</dt><dd class="col-sm-7 num">{{ application.national_id }}</dd>
+      <dt class="col-sm-5">Phone</dt><dd class="col-sm-7">{{ application.phone|default:"-" }}</dd>
+      <dt class="col-sm-5">Location</dt><dd class="col-sm-7">{{ application.location }}</dd>
+      <dt class="col-sm-5">Size</dt><dd class="col-sm-7 num">{{ application.size_sqm }} m²</dd>
+      <dt class="col-sm-5">Land use</dt><dd class="col-sm-7">{{ application.get_land_use_display }}</dd>
+      <dt class="col-sm-5">Sent</dt><dd class="col-sm-7">{{ application.created_at|date:"j M Y, H:i" }}</dd>
+      {% if application.processed_by %}<dt class="col-sm-5">Processed by</dt><dd class="col-sm-7">{{ application.processed_by.username }} on {{ application.processed_at|date:"j M Y" }}</dd>{% endif %}
+      {% if application.parcel %}<dt class="col-sm-5">Parcel</dt><dd class="col-sm-7 num">{{ application.parcel.upi }}</dd>{% endif %}
+      {% if application.rejection_reason %}<dt class="col-sm-5">Reason</dt><dd class="col-sm-7">{{ application.rejection_reason }}</dd>{% endif %}
+    </dl></section></div>
+  {% if application.status == "submitted" %}
+  <div class="col-lg-6">
+    <form method="post" class="panel" novalidate>{% csrf_token %}
+      <h2>Approve</h2><p>Give the parcel its official UPI. The owner and parcel are added to the register.</p>
+      {% with form=approve_form %}{% include "includes/form_fields.html" %}{% endwith %}
+      <button class="btn btn-primary" name="approve" value="1">Approve and register parcel</button>
+    </form>
+    <form method="post" class="panel" novalidate>{% csrf_token %}
+      <h2>Reject</h2>
+      {% with form=reject_form %}{% include "includes/form_fields.html" %}{% endwith %}
+      <button class="btn btn-outline-danger" name="reject" value="1">Reject application</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

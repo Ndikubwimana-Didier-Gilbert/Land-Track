@@ -1,0 +1,25 @@
+{% load landtrack %}
+<div class="table-responsive">
+<table class="table align-middle mb-0">
+  <thead><tr><th>Case</th><th>Project</th><th>District</th><th>Stage</th><th>Clock</th><th>On hold because</th></tr></thead>
+  <tbody>
+  {% for case in cases %}
+    <tr>
+      <td class="num text-nowrap"><a href="{% url 'cases:case_detail' case.reference %}">{{ case.reference }}</a></td>
+      <td>{{ case.project.name }}</td>
+      <td>{{ case.parcel.location.district }}</td>
+      <td><span class="badge text-bg-{{ case.stage|status_colour }}">{{ case.get_stage_display }}</span></td>
+      <td class="num">
+        {% if not case.is_open %}<span class="text-body-secondary">Stopped</span>
+        {% elif case.days_left is None %}<span class="text-body-secondary">Not started</span>
+        {% elif case.is_overdue %}<span class="badge text-bg-danger">{{ case.days_left|abs_value }} days overdue</span>
+        {% else %}<span class="badge text-bg-{{ case.clock_colour }}">{{ case.days_left }} days left</span>{% endif %}
+      </td>
+      <td class="small">{% if case.is_open %}{{ case.hold_reasons|join:"; "|default:"Nothing. Ready to pay." }}{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="6" class="text-body-secondary">No cases match. <a href="{% url 'cases:case_open' %}">Open a case</a>.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>

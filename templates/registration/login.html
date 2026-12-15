@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Staff sign in{% endblock %}
+{% block content %}
+<div class="login-box">
+  <h1>Staff sign in</h1>
+  <p>For district land office staff only.</p>
+  {% if user.is_authenticated and not user.is_staff %}
+    <div class="alert alert-warning">Your account does not have staff access. Sign in with a staff account.</div>
+  {% endif %}
+  <form method="post" class="panel">
+    {% csrf_token %}
+    {% if form.errors %}<div class="alert alert-danger">The username or password is wrong. Try again.</div>{% endif %}
+    <div class="mb-3">
+      <label class="form-label" for="id_username">Username</label>
+      <input class="form-control" type="text" name="username" id="id_username" autocomplete="username" required autofocus value="{{ form.username.value|default:'' }}">
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="id_password">Password</label>
+      <input class="form-control" type="password" name="password" id="id_password" autocomplete="current-password" required>
+    </div>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn btn-primary w-100" type="submit">Sign in</button>
+  </form>
+</div>
+{% endblock %}

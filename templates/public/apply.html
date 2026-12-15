@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Register land{% endblock %}
+{% block content %}
+<div class="row">
+  <div class="col-lg-7">
+    <h1>Register land</h1>
+    <p class="lead-narrow">Tell us who owns the land and where it is. A land officer checks your request, gives the parcel its official UPI, and approves or rejects it.</p>
+    <form method="post" class="panel mt-3" novalidate>
+      {% csrf_token %}
+      {% include "includes/form_fields.html" %}
+      <button class="btn btn-primary" type="submit">Send registration request</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
