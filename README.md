@@ -25,6 +25,16 @@ ITE3162 Interactive Web Design group project.
 - **Scanned documents:** attach a PDF, JPG or PNG (up to 5 MB) to each claimant's paper so it
   can't be lost. Scans are stored privately in `private_media/` (not in git), and only signed-in
   staff can open them. Citizens see that a copy is kept, but can't download it.
+- **Itemised valuation:** list what is on the land (land, buildings, crops, trees, other) with the
+  valuer's name, IRPV number and reference-price edition. The case total is the sum of the lines, and
+  it is locked once payments start.
+- **Balances and payment statements:** a claimant can be paid in instalments. Each claimant shows
+  assessed, paid and balance owed, and overpayment is refused. A printable statement lists the
+  valuation, every payment and the balance, and warns "Not paid in full" so nobody signs for money
+  they did not get. Claimants see the same balance on the public tracker.
+- **Papers receipt:** a printable receipt of the papers each claimant handed in, with the date, the
+  officer who received them, and the scan's SHA-256 fingerprint. If a stored scan is later replaced
+  or altered, the receipt shows "file changed".
 - **Applications:** approve (giving the parcel its official UPI) or reject. The officer is saved as
   "processed by".
 - **Parcels, Owners, Locations, Projects:** add, list and delete. Records still in use cannot be deleted.
@@ -48,7 +58,7 @@ Gazette n° 35 of 31/08/2015, English text)
 - **Papers (Art. 26):** married claimants and spouses must provide a civil status certificate and
   proof of their matrimonial regime. Owners need the title, and heirs a succession document.
 - "Ready for payment" is refused while claims are unverified or papers are missing. "Paid" requires
-  a recorded payment for every verified claimant.
+  every verified claimant to have received their full assessed amount.
 - Every action is written to the case timeline.
 
 The authoritative Kinyarwanda text of the law was not checked. Reading Art. 36 and 37 together
@@ -59,11 +69,11 @@ The authoritative Kinyarwanda text of the law was not checked. Reading Art. 36 a
 | Relationship | Where |
 |---|---|
 | Many-to-Many | Parcel ↔ Owner, through `Ownership` (with share %) |
-| One-to-Many | Location → Parcels, Project → Cases, Case → Claims, Claim → Documents, Case → Events |
-| One-to-One | Claim ↔ Payment |
+| One-to-Many | Location → Parcels, Project → Cases, Case → Claims, Claim → Documents, Claim → Payments, ValuationReport → Items, Case → Events |
+| One-to-One | Case ↔ ValuationReport |
 
 Apps: `registry` (Location, Owner, Parcel, Ownership, Application) and `cases` (Project, Case,
-Claim, ClaimDocument, Payment, CaseEvent).
+Claim, ClaimDocument, ValuationReport, ValuationItem, Payment, CaseEvent).
 
 ## Run it
 
