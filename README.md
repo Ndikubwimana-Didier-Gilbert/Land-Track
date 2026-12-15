@@ -59,7 +59,8 @@ Gazette n° 35 of 31/08/2015, English text)
 - **Papers (Art. 26):** married claimants and spouses must provide a civil status certificate and
   proof of their matrimonial regime. Owners need the title, heirs a succession document, and "Other"
   claimants (for example a buyer whose transfer was never registered) a proof of right such as a sale
-  contract or a local leader's attestation.
+  contract or a local leader's attestation. The checklist follows the claimant: ticking "Married" adds the
+  marriage papers, and unticking it removes them again unless they were already received or scanned.
 - "Ready for payment" is refused while claims are unverified or papers are missing. "Paid" requires
   every verified claimant to have received their full assessed amount.
 - Every action is written to the case timeline.

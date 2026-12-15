@@ -572,12 +572,21 @@ class Claim(models.Model):
         return papers
 
     def sync_required_documents(self):
-        """Add any required paper that is not on the checklist yet (never removes one)."""
+        """Match the checklist to the papers this claimant needs.
+
+        Adds any required paper that is missing from the list. Removes a paper that is no
+        longer required (for example "Married" was unticked) only while it is still empty:
+        a paper that was received or has a scan stays, so no record of it is lost.
+        """
+        required = self.required_documents()
         have = set(self.documents.values_list("doc_type", flat=True))
         ClaimDocument.objects.bulk_create(
             ClaimDocument(claim=self, doc_type=doc_type)
-            for doc_type in self.required_documents() if doc_type not in have
+            for doc_type in required if doc_type not in have
         )
+        self.documents.exclude(doc_type__in=required).filter(
+            status=ClaimDocument.Status.MISSING, scan="",
+        ).delete()
 
     # ---- What this claimant is owed and has received --------------------
     @property
