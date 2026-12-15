@@ -124,6 +124,10 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 
+# Uploaded document scans. Deliberately NOT served as public media: only the staff-only
+# view cases:document_scan can send them, after checking the login.
+MEDIA_ROOT = BASE_DIR / "private_media"
+
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "cases:dashboard"
 LOGOUT_REDIRECT_URL = "registry:home"

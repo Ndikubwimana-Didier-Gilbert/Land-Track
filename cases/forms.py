@@ -5,6 +5,7 @@ from registry.forms import BootstrapMixin
 from registry.models import national_id_validator
 
 from .models import Case, Claim, Payment, Project
+from .validators import validate_scan
 
 DATE_INPUT = forms.DateInput(attrs={"type": "date"})
 
@@ -75,6 +76,10 @@ class ClaimDetailsForm(BootstrapMixin, forms.ModelForm):
 
 class DocumentReceivedForm(BootstrapMixin, forms.Form):
     received_on = forms.DateField(widget=DATE_INPUT, initial=timezone.localdate)
+    scan = forms.FileField(
+        required=False, validators=[validate_scan], label="Scanned copy",
+        widget=forms.ClearableFileInput(attrs={"accept": ".pdf,.jpg,.jpeg,.png"}),
+    )
 
     def clean_received_on(self):
         received_on = self.cleaned_data["received_on"]

@@ -22,6 +22,9 @@ ITE3162 Interactive Web Design group project.
 - **Cases:** open a case for a parcel. Its registered owners become the first claimants. Then add
   other claimants (spouse, children, heirs), verify or reject claims, tick off each claimant's papers,
   record bank details and shares, change the stage, and record payments.
+- **Scanned documents:** attach a PDF, JPG or PNG (up to 5 MB) to each claimant's paper so it
+  can't be lost. Scans are stored privately in `private_media/` (not in git), and only signed-in
+  staff can open them. Citizens see that a copy is kept, but can't download it.
 - **Applications:** approve (giving the parcel its official UPI) or reject. The officer is saved as
   "processed by".
 - **Parcels, Owners, Locations, Projects:** add, list and delete. Records still in use cannot be deleted.

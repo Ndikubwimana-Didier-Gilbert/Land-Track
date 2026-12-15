@@ -1,5 +1,8 @@
+import os
+
 from django.contrib import messages
 from django.db import transaction
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -12,6 +15,9 @@ from .forms import (
     PaymentForm, ProjectForm, StageForm, TrackCaseForm,
 )
 from .models import Case, Claim, ClaimDocument, Project, log_event
+
+SCAN_CONTENT_TYPES = {".pdf": "application/pdf", ".png": "image/png",
+                      ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
 
 # ---------------------------------------------------------------- public zone
 
@@ -275,21 +281,41 @@ def document_update(request, pk):
     if request.POST.get("status") == ClaimDocument.Status.MISSING:
         document.status = ClaimDocument.Status.MISSING
         document.received_on = None
+        document.scan.delete(save=False)  # it was the wrong paper, so drop its scan too
         document.save()
         log_event(case, f"Document marked missing: {document.get_doc_type_display()}",
                   request.user, note=document.claim.full_name)
         return back_to_case(case)
 
-    form = DocumentReceivedForm(request.POST)
+    form = DocumentReceivedForm(request.POST, request.FILES)
     if not form.is_valid():
         show_form_errors(request, form)
         return back_to_case(case)
     document.status = ClaimDocument.Status.RECEIVED
     document.received_on = form.cleaned_data["received_on"]
+    upload = form.cleaned_data["scan"]
+    if upload:
+        document.scan.delete(save=False)  # replace any earlier scan
+        document.scan.save(upload.name, upload, save=False)
     document.save()
-    log_event(case, f"Document received: {document.get_doc_type_display()}",
+    action = f"Document received: {document.get_doc_type_display()}"
+    log_event(case, action + (" (scan attached)" if upload else ""),
               request.user, note=document.claim.full_name)
     return back_to_case(case)
+
+
+@staff_required
+def document_scan(request, pk):
+    """Send a scanned document to signed-in staff only. Scans are never public files."""
+    document = get_object_or_404(ClaimDocument.objects.select_related("claim__case"), pk=pk)
+    if not document.scan:
+        raise Http404("No scan for this document.")
+    ext = os.path.splitext(document.scan.name)[1].lower()
+    filename = f"{document.claim.case.reference}-{document.doc_type}{ext}"
+    response = FileResponse(document.scan.open("rb"), filename=filename,
+                            content_type=SCAN_CONTENT_TYPES.get(ext, "application/octet-stream"))
+    response["Cache-Control"] = "private, no-store"
+    return response
 
 
 @staff_required

@@ -127,3 +127,4 @@ h3 { font-size: 1.15rem; }
 .btn-outline-primary { --bs-btn-color: var(--lt-green); --bs-btn-border-color: var(--lt-green); --bs-btn-hover-bg: var(--lt-green); --bs-btn-hover-border-color: var(--lt-green); }
 .login-box { max-width: 26rem; margin: 2rem auto; }
 .text-bg-info { color: #fff !important; }
+.doc-row .scan-input { width: 14rem; }

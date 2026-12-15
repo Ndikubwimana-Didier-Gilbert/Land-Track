@@ -45,12 +45,13 @@
       <p>Status: <span class="badge text-bg-{{ my_claim.status|status_colour }}">{{ my_claim.get_status_display }}</span>
         {% if my_claim.share_percent %}Your agreed share: <strong>{{ my_claim.share_percent }}%</strong>{% endif %}</p>
       <table class="table table-sm mb-0">
-        <thead><tr><th>Paper</th><th>Status</th><th>Received</th></tr></thead>
+        <thead><tr><th>Paper</th><th>Status</th><th>Received</th><th>Copy kept by land office</th></tr></thead>
         <tbody>
         {% for doc in my_claim.documents.all %}
           <tr><td>{{ doc.get_doc_type_display }}</td>
               <td><span class="badge text-bg-{{ doc.status|status_colour }}">{{ doc.get_status_display }}</span></td>
-              <td>{{ doc.received_on|date:"j M Y"|default:"-" }}</td></tr>
+              <td>{{ doc.received_on|date:"j M Y"|default:"-" }}</td>
+              <td>{% if doc.scan %}Yes{% else %}-{% endif %}</td></tr>
         {% endfor %}
         </tbody>
       </table>

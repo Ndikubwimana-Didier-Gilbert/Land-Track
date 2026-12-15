@@ -21,4 +21,5 @@ urlpatterns = [
     path("staff/claims/<int:pk>/details/", views.claim_details, name="claim_details"),
     path("staff/claims/<int:pk>/payment/", views.payment_add, name="payment_add"),
     path("staff/documents/<int:pk>/", views.document_update, name="document_update"),
+    path("staff/documents/<int:pk>/scan/", views.document_scan, name="document_scan"),
 ]

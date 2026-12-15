@@ -1,9 +1,13 @@
+import os
+import uuid
 from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 from django.utils import timezone
 
 from registry.models import DISTRICT_CHOICES, Parcel, make_reference, national_id_validator
@@ -260,8 +264,14 @@ class Claim(models.Model):
         return not self.documents.filter(status=ClaimDocument.Status.MISSING).exists()
 
 
+def scan_upload_path(document, filename):
+    """Random file name, so no personal names end up in file paths."""
+    ext = os.path.splitext(filename)[1].lower()
+    return f"claim_scans/{timezone.now():%Y/%m}/{uuid.uuid4().hex}{ext}"
+
+
 class ClaimDocument(models.Model):
-    """One paper on a claimant's checklist."""
+    """One paper on a claimant's checklist, with an optional scanned copy."""
 
     class DocType(models.TextChoices):
         NATIONAL_ID = "id", "National ID copy"
@@ -278,6 +288,10 @@ class ClaimDocument(models.Model):
     doc_type = models.CharField(max_length=12, choices=DocType.choices)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.MISSING)
     received_on = models.DateField(null=True, blank=True)
+    scan = models.FileField(
+        upload_to=scan_upload_path, blank=True,
+        help_text="Scanned copy (PDF, JPG or PNG). Stored privately; only staff can open it.",
+    )
 
     class Meta:
         ordering = ["pk"]
@@ -287,6 +301,13 @@ class ClaimDocument(models.Model):
 
     def __str__(self):
         return f"{self.get_doc_type_display()} ({self.get_status_display()})"
+
+
+@receiver(post_delete, sender=ClaimDocument)
+def delete_scan_file(sender, instance, **kwargs):
+    """When a document row is deleted (also when its claim or case is), delete its file too."""
+    if instance.scan:
+        instance.scan.delete(save=False)
 
 
 class Payment(models.Model):
