@@ -51,18 +51,32 @@ Claim, ClaimDocument, Payment, CaseEvent).
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python manage.py migrate
-python manage.py seed_demo         # fictional demo data + a staff account
+python manage.py migrate           # creates the database and loads Rwanda's locations
+python manage.py createsuperuser   # your staff/admin account
 python manage.py runserver
 ```
 
-Open http://127.0.0.1:8000/. Try the case references `CMP-2026-00001` to `CMP-2026-00006`.
+Open http://127.0.0.1:8000/ and sign in with the account you created ("Staff sign in", top right).
+The same account also opens Django's admin at `/admin/`. To give another officer access, create
+their user in `/admin/` and tick **Staff status**.
 
-- **Staff login (development only):** `officer` / `LandTrack2026!`
-- **Django admin:** create a superuser with `python manage.py createsuperuser`, then go to `/admin/`.
+### Data
 
-`seed_demo` **deletes all LandTrack data** before loading the demo set. Dates are relative to today, so
-the demo always shows overdue, close-to-deadline, ready and paid cases. All names and IDs are invented.
+- **Loaded automatically:** all 30 districts and 416 sectors of Rwanda (migration
+  `registry/0002_load_rwanda_sectors`). The source is the National Institute of Statistics of
+  Rwanda's 2022 census divisions via citypopulation.de, cross-checked with the open
+  [`rwanda`](https://github.com/knowbee/rwanda) dataset.
+- **Entered through the app:** owners, parcels, applications, projects, cases, claimants,
+  documents and payments. The database starts empty, and nothing is invented.
+- The database file `db.sqlite3` is not committed to git, because it holds personal data and
+  password hashes.
+
+A good order for a first walk-through:
+1. **Projects**: add a project (for example a road).
+2. **Owners**: add the owners.
+3. **Parcels**: register a parcel, with its UPI and owner shares.
+4. **Cases**: open a case for that parcel and give it an approval date to start the 120-day clock.
+5. **Track compensation**: search for the case reference.
 
 Bootstrap and the font load from a CDN, so pages are unstyled without internet access.
 

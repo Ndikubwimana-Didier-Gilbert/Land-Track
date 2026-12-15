@@ -18,7 +18,22 @@ class BootstrapMixin:
                 widget.attrs.setdefault("class", "form-control")
 
 
-class ApplicationForm(BootstrapMixin, forms.ModelForm):
+def grouped_location_choices():
+    """Sectors grouped under their district, so the dropdown is easy to scan."""
+    groups = {}
+    for location in Location.objects.all():  # ordered by district, then sector
+        groups.setdefault(location.district, []).append((location.pk, location.sector))
+    return [("", "Choose a sector")] + list(groups.items())
+
+
+class GroupedLocationMixin:
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["location"].choices = grouped_location_choices()
+        self.fields["location"].label = "Sector (district)"
+
+
+class ApplicationForm(BootstrapMixin, GroupedLocationMixin, forms.ModelForm):
     class Meta:
         model = Application
         fields = ["full_name", "national_id", "phone", "location", "size_sqm", "land_use"]
@@ -57,7 +72,7 @@ class OwnerForm(BootstrapMixin, forms.ModelForm):
         fields = ["full_name", "national_id", "phone"]
 
 
-class ParcelForm(BootstrapMixin, forms.ModelForm):
+class ParcelForm(BootstrapMixin, GroupedLocationMixin, forms.ModelForm):
     class Meta:
         model = Parcel
         fields = ["upi", "location", "size_sqm", "land_use"]

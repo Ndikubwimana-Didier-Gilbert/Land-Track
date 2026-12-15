@@ -12,7 +12,7 @@ from .forms import (
     ApplicationForm, ApproveApplicationForm, LocationForm, OwnerForm, OwnershipFormSet,
     ParcelForm, RejectApplicationForm, TrackApplicationForm,
 )
-from .models import Application, Location, Owner, Ownership, Parcel
+from .models import DISTRICTS, Application, Location, Owner, Ownership, Parcel
 
 # ---------------------------------------------------------------- public zone
 
@@ -150,8 +150,13 @@ def owner_delete(request, pk):
 
 @staff_required
 def location_list(request):
+    district = request.GET.get("district", "")
     locations = Location.objects.annotate(parcel_count=Count("parcels"))
-    return render(request, "staff/location_list.html", {"locations": locations})
+    if district:
+        locations = locations.filter(district=district)
+    return render(request, "staff/location_list.html", {
+        "locations": locations, "district": district, "districts": DISTRICTS,
+    })
 
 
 @staff_required

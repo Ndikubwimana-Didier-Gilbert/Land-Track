@@ -14,7 +14,7 @@ def application_data(location, **overrides):
 
 class PublicApplicationTests(TestCase):
     def setUp(self):
-        self.location = Location.objects.create(district="Gasabo", sector="Kimironko")
+        self.location = Location.objects.get(district="Gasabo", sector="Kimironko")
 
     def test_apply_creates_application_with_reference(self):
         response = self.client.post(reverse("registry:apply"), application_data(self.location))
@@ -45,7 +45,7 @@ class StaffRegistryTests(TestCase):
     def setUp(self):
         self.user = make_staff()
         self.client.login(username="officer", password="pw-12345!")
-        self.location = Location.objects.create(district="Gasabo", sector="Kimironko")
+        self.location = Location.objects.get(district="Gasabo", sector="Kimironko")
 
     def make_application(self, **kw):
         return Application.objects.create(**{**application_data(self.location), "location": self.location, **kw})
@@ -102,7 +102,21 @@ class StaffRegistryTests(TestCase):
 
     def test_deleting_used_location_is_blocked(self):
         make_parcel()
-        used = Location.objects.get(district="Bugesera")
+        used = Location.objects.get(district="Bugesera", sector="Nyamata")
         response = self.client.post(reverse("registry:location_delete", args=[used.pk]), follow=True)
         self.assertContains(response, "other records still use it")
         self.assertTrue(Location.objects.filter(pk=used.pk).exists())
+
+
+class RwandaSectorsTests(TestCase):
+    def test_all_30_districts_and_416_sectors_are_loaded(self):
+        self.assertEqual(Location.objects.count(), 416)
+        self.assertEqual(Location.objects.values("district").distinct().count(), 30)
+        self.assertEqual(Location.objects.filter(district="Bugesera").count(), 15)
+        self.assertTrue(Location.objects.filter(district="Nyarugenge", sector="Nyamirambo").exists())
+
+    def test_application_form_groups_sectors_by_district(self):
+        from registry.forms import ApplicationForm
+        groups = dict(ApplicationForm().fields["location"].choices[1:])
+        self.assertEqual(len(groups), 30)
+        self.assertEqual(len(groups["Gasabo"]), 15)
