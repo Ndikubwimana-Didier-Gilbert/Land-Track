@@ -71,6 +71,17 @@ class PublicCaseTrackerPrivacyTests(TestCase):
         self.assertIn("No case has that reference", page)
 
 
+class DashboardTests(TestCase):
+    def test_retracted_cases_leave_the_dashboard(self):
+        make_staff()
+        self.client.login(username="officer", password="pw-12345!")
+        open_case = make_case(stage="verification")
+        retracted = make_case(stage="retracted", parcel=make_parcel(upi="1/01/01/01/201"))
+        response = self.client.get(reverse("cases:dashboard"))
+        self.assertContains(response, open_case.reference)
+        self.assertNotContains(response, retracted.reference)
+
+
 class StaffCaseWorkflowTests(TestCase):
     def setUp(self):
         self.user = make_staff()

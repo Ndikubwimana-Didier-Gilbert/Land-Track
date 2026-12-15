@@ -96,6 +96,9 @@ class Case(models.Model):
         CLOSED = "closed", "Closed"
         RETRACTED = "retracted", "Retracted"
 
+    # A case in one of these stages needs no more work and is not counted as open.
+    FINISHED_STAGES = (Stage.PAID, Stage.CLOSED, Stage.RETRACTED)
+
     reference = models.CharField(max_length=20, unique=True, null=True, blank=True)
     project = models.ForeignKey(Project, on_delete=models.PROTECT, related_name="cases")
     parcel = models.ForeignKey(Parcel, on_delete=models.PROTECT, related_name="cases")
@@ -232,7 +235,7 @@ class Case(models.Model):
 
     @property
     def is_open(self):
-        return self.stage not in (self.Stage.PAID, self.Stage.CLOSED, self.Stage.RETRACTED)
+        return self.stage not in self.FINISHED_STAGES
 
     @property
     def days_left(self):

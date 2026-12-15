@@ -60,7 +60,7 @@ def sort_for_dashboard(cases):
 def dashboard(request):
     district = request.GET.get("district", "")
     open_cases = (Case.objects.select_related("project", "parcel__location")
-                  .exclude(stage__in=[Case.Stage.PAID, Case.Stage.CLOSED]))
+                  .exclude(stage__in=Case.FINISHED_STAGES))
     if district:
         open_cases = open_cases.filter(parcel__location__district=district)
     open_cases = sort_for_dashboard(open_cases)
