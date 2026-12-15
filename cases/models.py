@@ -538,6 +538,9 @@ class Claim(models.Model):
     bank_account = models.CharField(max_length=40, blank=True)
     phone = models.CharField(max_length=20, blank=True)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    rejection_reason = models.TextField(
+        blank=True, help_text="Required when a claim is rejected. The claimant sees it on the tracker.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -562,6 +565,8 @@ class Claim(models.Model):
         if self.relationship in (self.Relationship.CHILD, self.Relationship.SIBLING,
                                  self.Relationship.OTHER_HEIR):
             papers.append(D.SUCCESSION)
+        if self.relationship == self.Relationship.OTHER:
+            papers.append(D.PROOF_OF_RIGHT)
         if self.is_married or self.relationship == self.Relationship.SPOUSE:
             papers += [D.CIVIL_STATUS, D.MATRIMONIAL_REGIME]
         return papers
@@ -656,6 +661,7 @@ class ClaimDocument(models.Model):
         SUCCESSION = "succession", "Succession document"
         CIVIL_STATUS = "civil_status", "Civil status certificate"
         MATRIMONIAL_REGIME = "regime", "Proof of matrimonial regime"
+        PROOF_OF_RIGHT = "proof_right", "Proof of right (sale contract or local leader's attestation)"
 
     class Status(models.TextChoices):
         MISSING = "missing", "Missing"

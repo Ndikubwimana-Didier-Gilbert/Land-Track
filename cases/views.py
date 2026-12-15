@@ -301,10 +301,17 @@ def claim_status(request, pk):
     if claim.payments.exists():
         messages.error(request, "This claimant has already received a payment; the claim cannot change.")
         return back_to_case(claim.case)
+    reason = request.POST.get("reason", "").strip()
+    if new_status == Claim.Status.REJECTED and not reason:
+        messages.error(request, f"Give a reason for rejecting {claim.full_name}'s claim. "
+                                "The claimant sees it, so they know what to correct.")
+        return back_to_case(claim.case)
     claim.status = new_status
-    claim.save(update_fields=["status"])
+    claim.rejection_reason = reason if new_status == Claim.Status.REJECTED else ""
+    claim.save(update_fields=["status", "rejection_reason"])
+    note = f"{claim.full_name}. Reason: {reason}" if new_status == Claim.Status.REJECTED else claim.full_name
     log_event(claim.case, f"A claim was marked {claim.get_status_display().lower()}",
-              request.user, note=claim.full_name)
+              request.user, note=note)
     messages.success(request, f"{claim.full_name}: {claim.get_status_display()}.")
     return back_to_case(claim.case)
 

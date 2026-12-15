@@ -43,7 +43,14 @@
     <section class="panel">
       <h3>Your claim</h3>
       <p>Status: <span class="badge text-bg-{{ my_claim.status|status_colour }}">{{ my_claim.get_status_display }}</span>
-        {% if my_claim.share_percent %}Your agreed share: <strong>{{ my_claim.share_percent }}%</strong>{% endif %}</p>
+        {% if my_claim.share_percent and my_claim.status != "rejected" %}Your agreed share: <strong>{{ my_claim.share_percent }}%</strong>{% endif %}</p>
+      {% if my_claim.status == "rejected" %}
+        <div class="hold mb-3">
+          <strong>Your claim was rejected.</strong>
+          {% if my_claim.rejection_reason %}Reason: {{ my_claim.rejection_reason }}{% endif %}
+          <div class="small mt-1">If you disagree, bring the missing or corrected papers to the land office and ask for the claim to be reviewed.</div>
+        </div>
+      {% endif %}
       <table class="table table-sm mb-0">
         <thead><tr><th>Paper</th><th>Status</th><th>Received</th><th>Copy kept (fingerprint)</th></tr></thead>
         <tbody>

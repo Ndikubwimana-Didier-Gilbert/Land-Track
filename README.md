@@ -20,7 +20,8 @@ ITE3162 Interactive Web Design group project.
 - **Dashboard:** counts, plus open cases with the most urgent first (overdue, then fewest days left),
   filterable by district.
 - **Cases:** open a case for a parcel. Its registered owners become the first claimants. Then add
-  other claimants (spouse, children, heirs), verify or reject claims, tick off each claimant's papers,
+  other claimants (spouse, children, heirs), verify or reject claims (a rejection needs a reason, which
+  the claimant sees on the tracker), tick off each claimant's papers,
   record bank details and shares, change the stage, and record payments.
 - **Scanned documents:** attach a PDF, JPG or PNG (up to 5 MB) to each claimant's paper so it
   can't be lost. Scans are stored privately in `private_media/` (not in git), and only signed-in
@@ -56,7 +57,9 @@ Gazette n° 35 of 31/08/2015, English text)
 - **After payment:** owners have 120 days to relocate (Art. 36). The case warns if works started
   before full payment (Art. 35).
 - **Papers (Art. 26):** married claimants and spouses must provide a civil status certificate and
-  proof of their matrimonial regime. Owners need the title, and heirs a succession document.
+  proof of their matrimonial regime. Owners need the title, heirs a succession document, and "Other"
+  claimants (for example a buyer whose transfer was never registered) a proof of right such as a sale
+  contract or a local leader's attestation.
 - "Ready for payment" is refused while claims are unverified or papers are missing. "Paid" requires
   every verified claimant to have received their full assessed amount.
 - Every action is written to the case timeline.

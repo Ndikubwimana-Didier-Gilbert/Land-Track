@@ -119,6 +119,7 @@ h3 { font-size: 1.15rem; }
 /* Claimants on the case page */
 .claim { border: 1px solid var(--lt-line); border-radius: .5rem; padding: 1rem; margin-bottom: 1rem; background: #fff; }
 .claim.rejected { opacity: .65; }
+.reject-claim summary { color: var(--bs-danger); cursor: pointer; width: max-content; }
 .doc-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .45rem 0; border-top: 1px dashed var(--lt-line); }
 .doc-row form { display: flex; gap: .4rem; align-items: center; }
 .doc-row input[type=date] { width: 10.5rem; }

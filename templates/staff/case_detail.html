@@ -75,12 +75,26 @@
               {% if not claim.payments.all %}
               <form method="post" action="{% url 'cases:claim_status' claim.pk %}" class="d-flex gap-1">{% csrf_token %}
                 {% if claim.status != "verified" %}<button class="btn btn-sm btn-outline-primary" name="status" value="verified">Verify</button>{% endif %}
-                {% if claim.status != "rejected" %}<button class="btn btn-sm btn-outline-danger" name="status" value="rejected">Reject</button>{% endif %}
                 {% if claim.status != "pending" %}<button class="btn btn-sm btn-outline-secondary" name="status" value="pending">Back to pending</button>{% endif %}
               </form>
               {% endif %}
             </div>
           </div>
+          {% if claim.status == "rejected" and claim.rejection_reason %}
+            <p class="reject-reason small mt-2 mb-0"><strong>Reason for rejection:</strong> {{ claim.rejection_reason }}</p>
+          {% endif %}
+          {% if claim.status != "rejected" and not claim.payments.all %}
+          <details class="reject-claim mt-2">
+            <summary class="small">Reject this claim</summary>
+            <form method="post" action="{% url 'cases:claim_status' claim.pk %}" class="mt-2">{% csrf_token %}
+              <input type="hidden" name="status" value="rejected">
+              <label class="form-label small" for="reason-{{ claim.pk }}">Reason (the claimant will see it)</label>
+              <textarea id="reason-{{ claim.pk }}" class="form-control form-control-sm" name="reason" rows="2" required
+                        placeholder="For example: the civil status certificate shows no civil marriage to the owner."></textarea>
+              <button class="btn btn-sm btn-outline-danger mt-2">Reject claim</button>
+            </form>
+          </details>
+          {% endif %}
 
           <form method="post" action="{% url 'cases:claim_details' claim.pk %}" class="row g-2 align-items-end mt-2">{% csrf_token %}
             <div class="col-sm-2"><label class="form-label small" for="share-{{ claim.pk }}">Share %</label>
