@@ -29,13 +29,30 @@ ITE3162 Interactive Web Design group project.
   "processed by".
 - **Parcels, Owners, Locations, Projects:** add, list and delete. Records still in use cannot be deleted.
 
-**Rules built in**
-- The deadline is 120 days after the district approves the valuation. Once overdue and unpaid, the
-  page shows an estimated 5% late penalty.
-- A case cannot be marked "Ready for payment" while any claim is unverified, any paper is missing, a
-  verified claimant has no bank details, or the verified shares don't add up to 100%.
-- A case cannot be marked "Paid" until every verified claimant has a payment recorded.
+**Rules from Law N° 32/2015 on expropriation in the public interest** (articles from the Official
+Gazette n° 35 of 31/08/2015, English text)
+- **Fair compensation** = value of land and assets + 5% disturbance allowance (Art. 28).
+- **120-day clock** from approval by the District/City of Kigali Council or the Ministry (Art. 36).
+  The expropriator's approval of the valuation report (Art. 31) is stored separately.
+- **Lapse:** unpaid after 120 days with no extension in force, the expropriation is shown as *null and
+  void unless otherwise agreed* (Art. 36). Payments and "Ready for payment" are then blocked.
+- **Extension (Art. 37):** staff record an agreed extension. It only starts once the 5% of fair
+  compensation is paid, and it cannot go past one year after the 120 days. Retraction owes 5%, or 10%
+  if it comes after an extension.
+- **Where the money goes (Art. 38):** each verified claimant is paid to their own account, or to a
+  case-wide destination: the co-owners' joint account, the mortgage bank's account, a blocked account
+  for abandoned property, or the public treasury (co-owners in dispute, or no account given within 30
+  days). A dispute or a missing account no longer blocks a case forever.
+- **After payment:** owners have 120 days to relocate (Art. 36). The case warns if works started
+  before full payment (Art. 35).
+- **Papers (Art. 26):** married claimants and spouses must provide a civil status certificate and
+  proof of their matrimonial regime. Owners need the title, and heirs a succession document.
+- "Ready for payment" is refused while claims are unverified or papers are missing. "Paid" requires
+  a recorded payment for every verified claimant.
 - Every action is written to the case timeline.
+
+The authoritative Kinyarwanda text of the law was not checked. Reading Art. 36 and 37 together
+(lapse, unless the parties agree to continue after paying 5%) is our interpretation.
 
 ## Data model
 

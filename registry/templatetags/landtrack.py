@@ -9,7 +9,7 @@ STATUS_COLOURS = {
     "pending": "warning", "verified": "success",
     "missing": "danger", "received": "success",
     "valuation": "secondary", "verification": "warning", "ready": "info",
-    "paid": "success", "closed": "dark",
+    "paid": "success", "closed": "dark", "retracted": "dark",
 }
 
 

@@ -4,7 +4,8 @@
 <div class="col-lg-6">
   <h1>Record payment</h1>
   <p>To <strong>{{ claim.full_name }}</strong> on case {{ case.reference }}.
-    {% if claim.share_percent %}Their share is {{ claim.share_percent }}% of {{ case.valuation_amount|rwf }}.{% endif %}</p>
+    {% if claim.share_percent %}Their share is {{ claim.share_percent }}% of the fair compensation, {{ case.fair_compensation|rwf }}.{% endif %}</p>
+  <p>Under Art. 38 this payment goes to: <strong>{{ destination }}</strong>.</p>
   <form method="post" class="panel" novalidate>{% csrf_token %}
     {% include "includes/form_fields.html" %}
     <button class="btn btn-primary">Record payment</button>

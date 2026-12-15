@@ -12,9 +12,9 @@ from registry.models import DISTRICTS, Application, Owner, Parcel
 
 from .forms import (
     CaseOpenForm, CaseValuationForm, ClaimDetailsForm, ClaimForm, DocumentReceivedForm,
-    PaymentForm, ProjectForm, StageForm, TrackCaseForm,
+    ExtensionForm, PaymentArrangementsForm, PaymentForm, ProjectForm, StageForm, TrackCaseForm,
 )
-from .models import Case, Claim, ClaimDocument, Project, log_event
+from .models import Case, Claim, ClaimDocument, Payment, Project, log_event
 
 SCAN_CONTENT_TYPES = {".pdf": "application/pdf", ".png": "image/png",
                       ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
@@ -156,6 +156,8 @@ def case_detail(request, reference):
         "events": case.events.select_related("done_by"),
         "hold_reasons": case.hold_reasons(),
         "valuation_form": CaseValuationForm(instance=case),
+        "extension_form": ExtensionForm(instance=case),
+        "arrangements_form": PaymentArrangementsForm(instance=case),
         "stage_form": StageForm(initial={"stage": case.stage}),
         "claim_form": ClaimForm(case=case),
         "today": timezone.localdate(),
@@ -198,6 +200,45 @@ def case_valuation(request, reference):
 
 @staff_required
 @require_POST
+def case_extension(request, reference):
+    """Art. 37: record (or clear) an agreed extension and the 5% paid for it."""
+    case = get_object_or_404(Case, reference=reference)
+    form = ExtensionForm(request.POST, instance=case)
+    if not form.is_valid():
+        show_form_errors(request, form)
+        return back_to_case(case)
+    case = form.save()
+    if case.extension_agreed_on:
+        note = f"Until {case.extension_until:%d %b %Y}; 5% " + (
+            f"paid on {case.extension_penalty_paid_on:%d %b %Y}" if case.extension_penalty_paid_on
+            else "not yet paid")
+        log_event(case, "Extension agreed (Art. 37)", request.user, note=note)
+    else:
+        log_event(case, "Extension removed", request.user)
+    messages.success(request, "Extension details saved.")
+    return back_to_case(case)
+
+
+@staff_required
+@require_POST
+def case_arrangements(request, reference):
+    """Art. 38: record where compensation must be paid."""
+    case = get_object_or_404(Case, reference=reference)
+    form = PaymentArrangementsForm(request.POST, instance=case)
+    if not form.is_valid():
+        show_form_errors(request, form)
+        return back_to_case(case)
+    case = form.save()
+    destination = case.case_wide_destination
+    log_event(case, "Payment arrangements updated (Art. 38)", request.user,
+              note=Payment.Destination(destination).label if destination
+              else "Each claimant's own account")
+    messages.success(request, "Payment arrangements saved.")
+    return back_to_case(case)
+
+
+@staff_required
+@require_POST
 def case_stage(request, reference):
     case = get_object_or_404(Case, reference=reference)
     form = StageForm(request.POST)
@@ -213,7 +254,9 @@ def case_stage(request, reference):
         messages.error(request, error)
         return back_to_case(case)
     case.stage = new_stage
-    case.save(update_fields=["stage"])
+    if new_stage == Case.Stage.RETRACTED:
+        case.retracted_on = timezone.localdate()
+    case.save(update_fields=["stage", "retracted_on"])
     log_event(case, f"Stage changed to {case.get_stage_display()}", request.user,
               note=form.cleaned_data["note"])
     messages.success(request, f"Stage changed to {case.get_stage_display()}.")
@@ -328,20 +371,33 @@ def payment_add(request, pk):
     if case.stage != Case.Stage.READY:
         messages.error(request, "Move the case to 'Ready for payment' before recording payments.")
         return back_to_case(case)
+    if case.is_lapsed:
+        messages.error(request, "The expropriation has lapsed (Art. 36). Record an extension "
+                                "agreement and its 5% payment first (Art. 37).")
+        return back_to_case(case)
+    destination = claim.payment_destination()
+    if destination is None:
+        messages.error(request, f"{claim.full_name} has no bank account yet. Record it, or wait "
+                                "until 30 days after the request so payment can go to the public "
+                                "treasury (Art. 38).")
+        return back_to_case(case)
 
     suggested = None
-    if case.valuation_amount and claim.share_percent:
-        suggested = case.valuation_amount * claim.share_percent / 100
+    if case.fair_compensation and claim.share_percent:
+        suggested = (case.fair_compensation * claim.share_percent / 100).quantize(1)
     form = PaymentForm(request.POST or None,
                        initial={"amount": suggested, "paid_on": timezone.localdate()})
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
             payment = form.save(commit=False)
             payment.claim = claim
+            payment.destination = destination
             payment.save()
             log_event(case, "Payment recorded", request.user,
-                      note=f"{claim.full_name}: {payment.amount} RWF")
+                      note=f"{claim.full_name}: {payment.amount} RWF to "
+                           f"{payment.get_destination_display().lower()}")
         messages.success(request, f"Payment to {claim.full_name} recorded.")
         return back_to_case(case)
     return render(request, "staff/payment_form.html",
-                  {"form": form, "claim": claim, "case": case})
+                  {"form": form, "claim": claim, "case": case,
+                   "destination": claim.payment_destination_label()})

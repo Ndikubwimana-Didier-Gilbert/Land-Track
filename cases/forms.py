@@ -30,17 +30,71 @@ class CaseOpenForm(BootstrapMixin, forms.ModelForm):
         return cleaned
 
 
+def not_in_future(value, label):
+    if value and value > timezone.localdate():
+        raise forms.ValidationError(f"{label} cannot be in the future.")
+    return value
+
+
 class CaseValuationForm(BootstrapMixin, forms.ModelForm):
     class Meta:
         model = Case
-        fields = ["valuation_amount", "approved_on"]
-        widgets = {"approved_on": DATE_INPUT}
+        fields = ["valuation_amount", "report_approved_on", "approved_on", "works_started_on"]
+        widgets = {"report_approved_on": DATE_INPUT, "approved_on": DATE_INPUT,
+                   "works_started_on": DATE_INPUT}
+
+    def clean_report_approved_on(self):
+        return not_in_future(self.cleaned_data["report_approved_on"], "The report approval date")
 
     def clean_approved_on(self):
-        approved_on = self.cleaned_data["approved_on"]
-        if approved_on and approved_on > timezone.localdate():
-            raise forms.ValidationError("The approval date cannot be in the future.")
-        return approved_on
+        return not_in_future(self.cleaned_data["approved_on"], "The approval date")
+
+    def clean_works_started_on(self):
+        return not_in_future(self.cleaned_data["works_started_on"], "The works start date")
+
+
+class ExtensionForm(BootstrapMixin, forms.ModelForm):
+    """Art. 37: an agreed extension, at most one year after the 120 days, after paying 5%."""
+
+    class Meta:
+        model = Case
+        fields = ["extension_agreed_on", "extension_until", "extension_penalty_paid_on"]
+        widgets = {f: DATE_INPUT for f in fields}
+
+    def clean(self):
+        cleaned = super().clean()
+        case = self.instance
+        agreed, until, paid = (cleaned.get("extension_agreed_on"), cleaned.get("extension_until"),
+                               cleaned.get("extension_penalty_paid_on"))
+        if not (agreed or until or paid):
+            return cleaned  # clearing the extension
+        if case.deadline is None:
+            raise forms.ValidationError("Set the approval date first: an extension runs on from the 120 days.")
+        if not agreed or not until:
+            raise forms.ValidationError("Enter both the date the extension was agreed and the new deadline.")
+        if until <= case.deadline:
+            raise forms.ValidationError(
+                f"The extended deadline must be after the original deadline ({case.deadline:%d %b %Y}).")
+        if until > case.latest_extension_date:
+            raise forms.ValidationError(
+                f"An extension cannot go past {case.latest_extension_date:%d %b %Y}: "
+                "one year after the 120 days end (Art. 37).")
+        not_in_future(agreed, "The agreement date")
+        not_in_future(paid, "The 5% payment date")
+        return cleaned
+
+
+class PaymentArrangementsForm(BootstrapMixin, forms.ModelForm):
+    """Art. 38: where compensation goes when it cannot go to each owner's own account."""
+
+    class Meta:
+        model = Case
+        fields = ["accounts_requested_on", "co_owner_dispute", "joint_account", "mortgage_bank",
+                  "abandoned"]
+        widgets = {"accounts_requested_on": DATE_INPUT}
+
+    def clean_accounts_requested_on(self):
+        return not_in_future(self.cleaned_data["accounts_requested_on"], "The request date")
 
 
 class StageForm(BootstrapMixin, forms.Form):
@@ -52,7 +106,7 @@ class StageForm(BootstrapMixin, forms.Form):
 class ClaimForm(BootstrapMixin, forms.ModelForm):
     class Meta:
         model = Claim
-        fields = ["full_name", "national_id", "relationship", "share_percent",
+        fields = ["full_name", "national_id", "relationship", "is_married", "share_percent",
                   "bank_account", "phone"]
 
     def __init__(self, *args, case=None, **kwargs):
@@ -71,7 +125,7 @@ class ClaimDetailsForm(BootstrapMixin, forms.ModelForm):
 
     class Meta:
         model = Claim
-        fields = ["share_percent", "bank_account", "phone"]
+        fields = ["share_percent", "bank_account", "phone", "is_married"]
 
 
 class DocumentReceivedForm(BootstrapMixin, forms.Form):

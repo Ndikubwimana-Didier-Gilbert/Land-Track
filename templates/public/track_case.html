@@ -55,7 +55,8 @@
         {% endfor %}
         </tbody>
       </table>
-      {% if my_claim.payment %}<p class="mt-3 mb-0 text-success">Paid {{ my_claim.payment.amount|rwf }} on {{ my_claim.payment.paid_on|date:"j M Y" }}.</p>{% endif %}
+      {% if my_claim.payment %}<p class="mt-3 mb-0 text-success">Paid {{ my_claim.payment.amount|rwf }} on {{ my_claim.payment.paid_on|date:"j M Y" }} to {{ my_claim.payment.get_destination_display|lower }}.</p>
+      {% elif my_claim.status == "verified" %}<p class="mt-3 mb-0">Your compensation will be paid to: <strong>{{ my_claim.payment_destination_label }}</strong> (Art. 38 of Law N° 32/2015).</p>{% endif %}
     </section>
     {% elif asked_for_claim %}
     <div class="alert alert-secondary">No claim on this case matches that national ID. If you believe you have a right to this land, contact your district land office.</div>

@@ -12,12 +12,20 @@ from django.utils import timezone
 
 from registry.models import DISTRICT_CHOICES, Parcel, make_reference, national_id_validator
 
-# Law N° 32/2015 (expropriation in the public interest): compensation is due within
-# 120 days of approval, and a 5% penalty applies if payment is late.
-PAYMENT_DEADLINE_DAYS = 120
-LATE_PENALTY_RATE = Decimal("0.05")
+# Law N° 32/2015 of 11/06/2015 relating to expropriation in the public interest.
+# Article numbers refer to the English text in the Official Gazette n° 35 of 31/08/2015.
+PAYMENT_DEADLINE_DAYS = 120       # Art. 36: pay within 120 days of approval
+RELOCATION_DAYS = 120             # Art. 36: owner relocates within 120 days after payment
+MAX_EXTENSION_DAYS = 365          # Art. 37: an agreed extension cannot exceed one year
+ACCOUNT_DEADLINE_DAYS = 30        # Art. 38: no account within 30 days -> public treasury
+DISTURBANCE_RATE = Decimal("0.05")  # Art. 28: disturbance allowance, 5% of the property value
+DELAY_RATE = Decimal("0.05")        # Art. 37: 5% of fair compensation for delay or retraction
 # Clock badge turns amber when this many days or fewer are left.
 WARNING_DAYS = 30
+
+
+def five_percent(amount):
+    return (amount * DELAY_RATE).quantize(Decimal("1"))
 
 
 class Project(models.Model):
@@ -44,6 +52,37 @@ class Project(models.Model):
         return self.name
 
 
+class LegalStatus:
+    """Where a case stands under Articles 36 and 37. Computed, never stored."""
+
+    NOT_STARTED = "not_started"
+    ON_TIME = "on_time"
+    EXTENSION_UNPAID = "extension_unpaid"
+    EXTENDED = "extended"
+    LAPSED = "lapsed"
+    PAID_ON_TIME = "paid_on_time"
+    PAID_LATE = "paid_late"
+    RETRACTED = "retracted"
+    CLOSED = "closed"
+
+    LABELS = {
+        NOT_STARTED: "Clock not started",
+        ON_TIME: "Within the 120 days",
+        EXTENSION_UNPAID: "Extension agreed, 5% not yet paid",
+        EXTENDED: "Within the agreed extension",
+        LAPSED: "Lapsed: null and void",
+        PAID_ON_TIME: "Paid on time",
+        PAID_LATE: "Paid late",
+        RETRACTED: "Retracted by the expropriator",
+        CLOSED: "Closed",
+    }
+    COLOURS = {
+        NOT_STARTED: "secondary", ON_TIME: "success", EXTENSION_UNPAID: "danger",
+        EXTENDED: "warning", LAPSED: "danger", PAID_ON_TIME: "success", PAID_LATE: "warning",
+        RETRACTED: "dark", CLOSED: "secondary",
+    }
+
+
 class Case(models.Model):
     """Compensation for one parcel taken by one project. Runs the 120-day clock."""
 
@@ -54,17 +93,62 @@ class Case(models.Model):
         READY = "ready", "Ready for payment"
         PAID = "paid", "Paid"
         CLOSED = "closed", "Closed"
+        RETRACTED = "retracted", "Retracted"
 
     reference = models.CharField(max_length=20, unique=True, null=True, blank=True)
     project = models.ForeignKey(Project, on_delete=models.PROTECT, related_name="cases")
     parcel = models.ForeignKey(Parcel, on_delete=models.PROTECT, related_name="cases")
     valuation_amount = models.DecimalField(
-        "Valuation (RWF)", max_digits=14, decimal_places=0, null=True, blank=True
+        "Value of land and assets (RWF)", max_digits=14, decimal_places=0, null=True, blank=True,
+        help_text="Land, crops and buildings. The 5% disturbance allowance (Art. 28) is added automatically.",
+    )
+    report_approved_on = models.DateField(
+        "Valuation report approved by the expropriator on", null=True, blank=True,
+        help_text="Art. 31. Owners then have 7 days to object (Art. 33).",
     )
     approved_on = models.DateField(
-        null=True, blank=True, help_text="Date the district approved the valuation. Starts the clock."
+        "Approved by the District/City of Kigali Council or Ministry on", null=True, blank=True,
+        help_text="Art. 36. This date starts the 120-day payment clock.",
     )
     stage = models.CharField(max_length=15, choices=Stage.choices, default=Stage.VALUATION)
+    works_started_on = models.DateField(
+        "Works started on the land on", null=True, blank=True,
+        help_text="Art. 35: owners must be paid before they relocate.",
+    )
+
+    # Art. 37: agreed extension after the 120 days.
+    extension_agreed_on = models.DateField("Extension agreed on", null=True, blank=True)
+    extension_until = models.DateField(
+        "Extended deadline", null=True, blank=True,
+        help_text="At most one year after the 120 days end (Art. 37).",
+    )
+    extension_penalty_paid_on = models.DateField(
+        "5% delay compensation paid on", null=True, blank=True,
+        help_text="Art. 37: must be paid before the extension can start.",
+    )
+    retracted_on = models.DateField("Retracted on", null=True, blank=True)
+
+    # Art. 38: where the money goes when an owner's own account can't be used.
+    co_owner_dispute = models.BooleanField(
+        "Co-owners are in dispute", default=False,
+        help_text="Art. 38: compensation goes to the public treasury until the dispute is resolved.",
+    )
+    joint_account = models.CharField(
+        "Agreed joint account", max_length=60, blank=True,
+        help_text="Art. 38: co-owners who agree may name one joint account (written authorisation needed).",
+    )
+    mortgage_bank = models.CharField(
+        "Mortgaged to (bank)", max_length=80, blank=True,
+        help_text="Art. 38: compensation goes to the account the bank designates.",
+    )
+    abandoned = models.BooleanField(
+        "Property is abandoned", default=False,
+        help_text="Art. 38: compensation goes to a blocked account.",
+    )
+    accounts_requested_on = models.DateField(
+        "Claimants asked for bank accounts on", null=True, blank=True,
+        help_text="Art. 38: if no account is given within 30 days, payment goes to the public treasury.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -86,7 +170,40 @@ class Case(models.Model):
     def stage_index(self):
         return self.Stage.values.index(self.stage)
 
-    # ---- 120-day clock -------------------------------------------------
+    # ---- Money (Art. 27, 28, 37) ----------------------------------------
+    @property
+    def disturbance_allowance(self):
+        if not self.valuation_amount:
+            return None
+        return (self.valuation_amount * DISTURBANCE_RATE).quantize(Decimal("1"))
+
+    @property
+    def fair_compensation(self):
+        """Value of land and assets plus the 5% disturbance allowance."""
+        if not self.valuation_amount:
+            return None
+        return self.valuation_amount + self.disturbance_allowance
+
+    @property
+    def five_percent_of_fair_compensation(self):
+        return five_percent(self.fair_compensation) if self.fair_compensation else None
+
+    @property
+    def delay_compensation_due(self):
+        """5% of fair compensation owed under Art. 37, or None if nothing is owed."""
+        if not self.fair_compensation or not self.approved_on:
+            return None
+        status = self.legal_status
+        if status == LegalStatus.RETRACTED:
+            # Retraction after an agreed extension owes a second 5% (Art. 37).
+            times = 2 if self.extension_agreed_on else 1
+            return five_percent(self.fair_compensation) * times
+        if status in (LegalStatus.LAPSED, LegalStatus.PAID_LATE, LegalStatus.EXTENSION_UNPAID,
+                      LegalStatus.EXTENDED):
+            return five_percent(self.fair_compensation)
+        return None
+
+    # ---- 120-day clock (Art. 36, 37) ------------------------------------
     @property
     def deadline(self):
         if self.approved_on is None:
@@ -94,32 +211,93 @@ class Case(models.Model):
         return self.approved_on + timedelta(days=PAYMENT_DEADLINE_DAYS)
 
     @property
+    def latest_extension_date(self):
+        if self.deadline is None:
+            return None
+        return self.deadline + timedelta(days=MAX_EXTENSION_DAYS)
+
+    @property
+    def extension_in_force(self):
+        """An extension counts only once agreed, dated and its 5% paid (Art. 37)."""
+        return bool(self.extension_agreed_on and self.extension_until
+                    and self.extension_penalty_paid_on)
+
+    @property
+    def effective_deadline(self):
+        if self.extension_in_force:
+            return self.extension_until
+        return self.deadline
+
+    @property
     def is_open(self):
-        return self.stage not in (self.Stage.PAID, self.Stage.CLOSED)
+        return self.stage not in (self.Stage.PAID, self.Stage.CLOSED, self.Stage.RETRACTED)
 
     @property
     def days_left(self):
-        """Days until the deadline (negative when overdue). None if the clock hasn't started."""
-        if self.deadline is None:
+        """Days until the (possibly extended) deadline; negative once passed."""
+        if self.effective_deadline is None:
             return None
-        return (self.deadline - timezone.localdate()).days
+        return (self.effective_deadline - timezone.localdate()).days
 
     @property
-    def is_overdue(self):
+    def is_lapsed(self):
+        """Art. 36: unpaid past the deadline, with no extension in force."""
         return self.is_open and self.days_left is not None and self.days_left < 0
+
+    # Kept for the dashboard sorting and older templates.
+    is_overdue = is_lapsed
+
+    @property
+    def last_payment_date(self):
+        return Payment.objects.filter(claim__case=self).aggregate(
+            last=models.Max("paid_on"))["last"]
+
+    @property
+    def legal_status(self):
+        if self.stage == self.Stage.RETRACTED:
+            return LegalStatus.RETRACTED
+        if self.approved_on is None:
+            return LegalStatus.CLOSED if self.stage == self.Stage.CLOSED else LegalStatus.NOT_STARTED
+        if self.stage in (self.Stage.PAID, self.Stage.CLOSED):
+            last = self.last_payment_date
+            if last is None:
+                return LegalStatus.CLOSED
+            return LegalStatus.PAID_ON_TIME if last <= self.effective_deadline else LegalStatus.PAID_LATE
+        today = timezone.localdate()
+        if today <= self.deadline:
+            return LegalStatus.ON_TIME
+        if self.extension_agreed_on and not self.extension_penalty_paid_on:
+            return LegalStatus.EXTENSION_UNPAID
+        if self.extension_in_force and today <= self.extension_until:
+            return LegalStatus.EXTENDED
+        return LegalStatus.LAPSED
+
+    @property
+    def legal_status_label(self):
+        return LegalStatus.LABELS[self.legal_status]
+
+    @property
+    def legal_status_colour(self):
+        return LegalStatus.COLOURS[self.legal_status]
+
+    @property
+    def clock_total_days(self):
+        if self.extension_in_force:
+            return (self.extension_until - self.approved_on).days
+        return PAYMENT_DEADLINE_DAYS
 
     @property
     def days_used(self):
         if self.days_left is None:
             return None
-        return PAYMENT_DEADLINE_DAYS - self.days_left
+        return self.clock_total_days - self.days_left
 
     @property
     def clock_percent(self):
-        """How much of the 120 days has passed, 0-100, for the ruler bar."""
+        """How much of the payment period has passed, 0-100, for the ruler bar."""
         if self.days_used is None:
             return 0
-        return max(0, min(100, round(self.days_used * 100 / PAYMENT_DEADLINE_DAYS)))
+        return max(0, min(100, round(self.days_used * 100 / self.clock_total_days)))
 
     @property
     def clock_colour(self):
@@ -128,25 +306,63 @@ class Case(models.Model):
             return "secondary"
         if self.days_left < 0:
             return "danger"
-        if self.days_left <= WARNING_DAYS:
+        if self.days_left <= WARNING_DAYS or self.extension_in_force:
             return "warning"
         return "success"
 
+    # ---- After payment (Art. 35, 36) ------------------------------------
     @property
-    def estimated_penalty(self):
-        """Display-only estimate: 5% of the valuation once a case is overdue and unpaid."""
-        if self.is_overdue and self.valuation_amount:
-            return (self.valuation_amount * LATE_PENALTY_RATE).quantize(Decimal("1"))
+    def relocation_deadline(self):
+        """Owners have 120 days after payment to relocate (Art. 36)."""
+        if self.stage not in (self.Stage.PAID, self.Stage.CLOSED):
+            return None
+        last = self.last_payment_date
+        return last + timedelta(days=RELOCATION_DAYS) if last else None
+
+    @property
+    def works_before_payment(self):
+        """Art. 35: compensation must be paid before relocation. True if works started first."""
+        if not self.works_started_on:
+            return False
+        last = self.last_payment_date
+        fully_paid = self.stage in (self.Stage.PAID, self.Stage.CLOSED)
+        return not fully_paid or (last is not None and self.works_started_on < last)
+
+    # ---- Art. 38 payment destination ------------------------------------
+    @property
+    def account_deadline(self):
+        if not self.accounts_requested_on:
+            return None
+        return self.accounts_requested_on + timedelta(days=ACCOUNT_DEADLINE_DAYS)
+
+    @property
+    def case_wide_destination(self):
+        """A destination that applies to every claimant, or None if each uses their own."""
+        if self.co_owner_dispute:
+            return Payment.Destination.TREASURY_DISPUTE
+        if self.mortgage_bank:
+            return Payment.Destination.MORTGAGE_BANK
+        if self.abandoned:
+            return Payment.Destination.BLOCKED_ACCOUNT
+        if self.joint_account:
+            return Payment.Destination.JOINT_ACCOUNT
         return None
 
     # ---- Hold rule ------------------------------------------------------
     def hold_reasons(self):
-        """Plain-language reasons why payment cannot go ahead. Empty list = ready to pay."""
+        """Plain-language reasons why payment cannot go ahead. Empty list = ready to pay.
+
+        Bank accounts and family disagreements are NOT reasons to stop: Art. 38 says where
+        the money goes instead (treasury, joint account, bank or blocked account).
+        """
+        reasons = []
+        if self.extension_agreed_on and not self.extension_penalty_paid_on:
+            reasons.append("The 5% delay compensation for the extension is not paid (Art. 37)")
+
         claims = list(self.claims.exclude(status=Claim.Status.REJECTED))
         if not claims:
-            return ["No claimants registered yet"]
+            return ["No claimants registered yet"] + reasons
 
-        reasons = []
         pending = [c for c in claims if c.status == Claim.Status.PENDING]
         if pending:
             reasons.append(f"{len(pending)} claim{_s(pending)} not verified")
@@ -158,14 +374,23 @@ class Case(models.Model):
             reasons.append(f"{missing} document{'s' if missing != 1 else ''} missing")
 
         verified = [c for c in claims if c.status == Claim.Status.VERIFIED]
-        no_bank = [c for c in verified if not c.bank_account]
-        if no_bank:
-            reasons.append(f"{len(no_bank)} verified claimant{_s(no_bank)} without bank details")
+        waiting = [c for c in verified if c.payment_destination() is None]
+        if waiting:
+            if self.accounts_requested_on:
+                left = (self.account_deadline - timezone.localdate()).days
+                reasons.append(f"{len(waiting)} verified claimant{_s(waiting)} without a bank "
+                               f"account ({left} day{'s' if left != 1 else ''} left before the "
+                               f"public treasury, Art. 38)")
+            else:
+                reasons.append(f"{len(waiting)} verified claimant{_s(waiting)} without a bank "
+                               f"account: record the date they were asked (Art. 38)")
 
-        if verified:
+        if verified and not self.co_owner_dispute:
             total = sum(c.share_percent or 0 for c in verified)
             if total != 100:
-                reasons.append(f"Shares of verified claimants add up to {total}%, not 100%")
+                reasons.append(f"Shares of verified claimants add up to {total}%, not 100%. "
+                               f"If the co-owners disagree, mark them as in dispute (Art. 38)")
+
         return reasons
 
     def hold_summary(self):
@@ -181,7 +406,11 @@ class Case(models.Model):
         """Return a message explaining why the stage can't change, or None if it can."""
         if new_stage in (self.Stage.APPROVED, self.Stage.VERIFICATION, self.Stage.READY,
                          self.Stage.PAID) and self.approved_on is None:
-            return "Set the approval date first (it starts the 120-day clock)."
+            return "Set the council or ministry approval date first (it starts the 120-day clock)."
+        if new_stage in (self.Stage.READY, self.Stage.PAID) and self.is_lapsed:
+            return ("The 120-day deadline has passed with no extension in force, so the "
+                    "expropriation is null and void (Art. 36). Record an extension agreement and "
+                    "its 5% payment (Art. 37), or retract or close the case.")
         if new_stage == self.Stage.READY:
             reasons = self.hold_reasons()
             if reasons:
@@ -192,6 +421,8 @@ class Case(models.Model):
             unpaid = self.unpaid_verified_claims().count()
             if unpaid:
                 return f"Cannot mark paid: {unpaid} verified claimant(s) have no payment recorded."
+        if new_stage == self.Stage.RETRACTED and not self.is_open:
+            return "Only an open case can be retracted."
         return None
 
 
@@ -223,6 +454,10 @@ class Claim(models.Model):
         null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(100)],
         help_text="Leave empty until the family agrees on shares.",
     )
+    is_married = models.BooleanField(
+        "Married", default=False,
+        help_text="Art. 26: married owners must show a civil status certificate and their matrimonial regime.",
+    )
     bank_account = models.CharField(max_length=40, blank=True)
     phone = models.CharField(max_length=20, blank=True)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
@@ -238,26 +473,57 @@ class Claim(models.Model):
         return f"{self.full_name} on {self.case}"
 
     def save(self, *args, **kwargs):
-        is_new = self.pk is None
         super().save(*args, **kwargs)
-        if is_new:
-            # A new claimant starts with their required papers all marked missing.
-            ClaimDocument.objects.bulk_create(
-                ClaimDocument(claim=self, doc_type=doc_type)
-                for doc_type in self.required_documents()
-            )
+        self.sync_required_documents()
 
     def required_documents(self):
-        """Which papers this claimant must bring depends on how they are related to the land."""
+        """Which papers this claimant must bring (Art. 26 and the succession rules)."""
         D = ClaimDocument.DocType
-        extra = {
-            self.Relationship.REGISTERED_OWNER: [D.TITLE],
-            self.Relationship.SPOUSE: [D.MARRIAGE],
-            self.Relationship.CHILD: [D.SUCCESSION],
-            self.Relationship.SIBLING: [D.SUCCESSION],
-            self.Relationship.OTHER_HEIR: [D.SUCCESSION],
-        }.get(self.relationship, [])
-        return [D.NATIONAL_ID, *extra, D.BANK]
+        papers = [D.NATIONAL_ID]
+        if self.relationship == self.Relationship.REGISTERED_OWNER:
+            papers.append(D.TITLE)
+        if self.relationship in (self.Relationship.CHILD, self.Relationship.SIBLING,
+                                 self.Relationship.OTHER_HEIR):
+            papers.append(D.SUCCESSION)
+        if self.is_married or self.relationship == self.Relationship.SPOUSE:
+            papers += [D.CIVIL_STATUS, D.MATRIMONIAL_REGIME]
+        return papers
+
+    def sync_required_documents(self):
+        """Add any required paper that is not on the checklist yet (never removes one)."""
+        have = set(self.documents.values_list("doc_type", flat=True))
+        ClaimDocument.objects.bulk_create(
+            ClaimDocument(claim=self, doc_type=doc_type)
+            for doc_type in self.required_documents() if doc_type not in have
+        )
+
+    def payment_destination(self):
+        """Where this claimant's compensation must be paid under Art. 38.
+
+        Returns a Payment.Destination value, or None while we are still waiting for an account.
+        """
+        case_wide = self.case.case_wide_destination
+        if case_wide:
+            return case_wide
+        if self.bank_account:
+            return Payment.Destination.OWN_ACCOUNT
+        deadline = self.case.account_deadline
+        if deadline and timezone.localdate() > deadline:
+            return Payment.Destination.TREASURY_NO_ACCOUNT
+        return None
+
+    def payment_destination_label(self):
+        destination = self.payment_destination()
+        if destination is None:
+            return "Waiting for a bank account"
+        label = Payment.Destination(destination).label
+        if destination == Payment.Destination.OWN_ACCOUNT:
+            return f"{label} ({self.bank_account})"
+        if destination == Payment.Destination.JOINT_ACCOUNT:
+            return f"{label} ({self.case.joint_account})"
+        if destination == Payment.Destination.MORTGAGE_BANK:
+            return f"{label} ({self.case.mortgage_bank})"
+        return label
 
     @property
     def documents_complete(self):
@@ -277,8 +543,8 @@ class ClaimDocument(models.Model):
         NATIONAL_ID = "id", "National ID copy"
         TITLE = "title", "Land title / UPI extract"
         SUCCESSION = "succession", "Succession document"
-        MARRIAGE = "marriage", "Marriage certificate"
-        BANK = "bank", "Bank details"
+        CIVIL_STATUS = "civil_status", "Civil status certificate"
+        MATRIMONIAL_REGIME = "regime", "Proof of matrimonial regime"
 
     class Status(models.TextChoices):
         MISSING = "missing", "Missing"
@@ -313,7 +579,18 @@ def delete_scan_file(sender, instance, **kwargs):
 class Payment(models.Model):
     """The payment made to one claimant. One-to-One with Claim."""
 
+    class Destination(models.TextChoices):
+        # Art. 38 of Law N° 32/2015.
+        OWN_ACCOUNT = "own", "Claimant's own bank account"
+        JOINT_ACCOUNT = "joint", "Co-owners' agreed joint account"
+        MORTGAGE_BANK = "mortgage", "Account designated by the mortgage bank"
+        BLOCKED_ACCOUNT = "blocked", "Blocked account (abandoned property)"
+        TREASURY_DISPUTE = "treasury_dispute", "Public treasury until the co-owners' dispute is resolved"
+        TREASURY_NO_ACCOUNT = "treasury_no_account", "Public treasury (no account given within 30 days)"
+
     claim = models.OneToOneField(Claim, on_delete=models.CASCADE, related_name="payment")
+    destination = models.CharField(max_length=20, choices=Destination.choices,
+                                   default=Destination.OWN_ACCOUNT)
     amount = models.DecimalField("Amount (RWF)", max_digits=14, decimal_places=0)
     paid_on = models.DateField()
     reference = models.CharField("Bank reference", max_length=40)

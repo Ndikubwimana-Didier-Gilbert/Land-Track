@@ -1,6 +1,6 @@
 {# Expects `case`. Earlier stages are shown as done. #}
 <ol class="stage-path" aria-label="Case stages">
-{% for value, label in case.Stage.choices %}
+{% for value, label in case.Stage.choices %}{% if value != "retracted" or case.stage == "retracted" %}
   <li class="{% if value == case.stage %}now{% elif forloop.counter0 < case.stage_index %}done{% endif %}"{% if value == case.stage %} aria-current="step"{% endif %}>{{ label }}</li>
-{% endfor %}
+{% endif %}{% endfor %}
 </ol>

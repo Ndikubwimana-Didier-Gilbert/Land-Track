@@ -10,9 +10,10 @@
       <td>{{ case.parcel.location.district }}</td>
       <td><span class="badge text-bg-{{ case.stage|status_colour }}">{{ case.get_stage_display }}</span></td>
       <td class="num">
-        {% if not case.is_open %}<span class="text-body-secondary">Stopped</span>
+        {% if not case.is_open %}<span class="badge text-bg-{{ case.legal_status_colour }}">{{ case.legal_status_label }}</span>
         {% elif case.days_left is None %}<span class="text-body-secondary">Not started</span>
-        {% elif case.is_overdue %}<span class="badge text-bg-danger">{{ case.days_left|abs_value }} days overdue</span>
+        {% elif case.is_lapsed %}<span class="badge text-bg-danger">Lapsed {{ case.days_left|abs_value }} days ago</span>
+        {% elif case.extension_in_force %}<span class="badge text-bg-warning">{{ case.days_left }} days left (extended)</span>
         {% else %}<span class="badge text-bg-{{ case.clock_colour }}">{{ case.days_left }} days left</span>{% endif %}
       </td>
       <td class="small">{% if case.is_open %}{{ case.hold_reasons|join:"; "|default:"Nothing. Ready to pay." }}{% endif %}</td>

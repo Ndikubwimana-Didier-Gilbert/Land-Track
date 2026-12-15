@@ -1,25 +1,49 @@
-{# The 120-day ruler. Expects `case`. #}
+{# The payment clock and legal status (Law N° 32/2015, Art. 36-37). Expects `case`. #}
 {% load landtrack %}
 {% if case.approved_on %}
 <div class="clock {{ case.clock_colour }}">
   <div class="clock-head">
     {% if not case.is_open %}
-      <div class="clock-days">{{ case.get_stage_display }}<small>clock stopped</small></div>
-    {% elif case.is_overdue %}
-      <div class="clock-days num">{{ case.days_left|abs_value }}<small>day{{ case.days_left|abs_value|pluralize }} overdue</small></div>
+      <div class="clock-days">{{ case.legal_status_label }}<small>clock stopped</small></div>
+    {% elif case.is_lapsed %}
+      <div class="clock-days num">{{ case.days_left|abs_value }}<small>day{{ case.days_left|abs_value|pluralize }} past the deadline</small></div>
+    {% elif case.extension_in_force %}
+      <div class="clock-days num">{{ case.days_left }}<small>day{{ case.days_left|pluralize }} left of the agreed extension</small></div>
     {% else %}
       <div class="clock-days num">{{ case.days_left }}<small>day{{ case.days_left|pluralize }} left of 120</small></div>
     {% endif %}
-    <div class="text-body-secondary">Approved on {{ case.approved_on|date:"j M Y" }}. Payment due by {{ case.deadline|date:"j M Y" }}.</div>
+    <div class="text-body-secondary">Approved on {{ case.approved_on|date:"j M Y" }}. Payment due by {{ case.deadline|date:"j M Y" }}{% if case.extension_in_force %}, extended to {{ case.extension_until|date:"j M Y" }}{% endif %}.</div>
   </div>
-  <div class="ruler" role="img" aria-label="{{ case.clock_percent }}% of the 120-day payment period has passed">
+  {% if case.is_open %}
+  <div class="ruler" role="img" aria-label="{{ case.clock_percent }}% of the payment period has passed">
     <div class="ruler-fill" style="width: {{ case.clock_percent }}%"></div>
   </div>
-  <div class="ruler-scale" aria-hidden="true"><span>Day 0</span><span>30</span><span>60</span><span>90</span><span>120</span></div>
-  {% if case.estimated_penalty %}
-    <p class="mt-2 mb-0 text-danger">Payment is late. Estimated 5% late penalty: <strong>{{ case.estimated_penalty|rwf }}</strong>.</p>
+  <div class="ruler-scale" aria-hidden="true">{% if case.extension_in_force %}<span>Approval</span><span>Extended deadline</span>{% else %}<span>Day 0</span><span>30</span><span>60</span><span>90</span><span>120</span>{% endif %}</div>
+  {% endif %}
+
+  <p class="mt-2 mb-0"><span class="badge text-bg-{{ case.legal_status_colour }}">{{ case.legal_status_label }}</span>
+  {% if case.legal_status == "lapsed" %}
+    The 120 days passed without payment and no extension is in force, so under Art. 36 the expropriation is <strong>null and void</strong> unless the parties agree to continue (Art. 37).
+  {% elif case.legal_status == "extension_unpaid" %}
+    An extension was agreed, but Art. 37 requires the 5% delay compensation to be paid before it can start.
+  {% elif case.legal_status == "extended" %}
+    Continuing under an agreed extension (Art. 37). It cannot go past {{ case.latest_extension_date|date:"j M Y" }}.
+  {% elif case.legal_status == "paid_late" %}
+    Paid after the deadline.
+  {% elif case.legal_status == "retracted" %}
+    The expropriator withdrew the project{% if case.retracted_on %} on {{ case.retracted_on|date:"j M Y" }}{% endif %} (Art. 37).
+  {% endif %}
+  </p>
+  {% if case.delay_compensation_due %}
+    <p class="mt-1 mb-0 text-danger">5% delay compensation owed by the expropriator (Art. 37): <strong>{{ case.delay_compensation_due|rwf }}</strong>.</p>
+  {% endif %}
+  {% if case.relocation_deadline %}
+    <p class="mt-1 mb-0">Owners must relocate by <strong>{{ case.relocation_deadline|date:"j M Y" }}</strong>, 120 days after the last payment (Art. 36).</p>
+  {% endif %}
+  {% if case.works_before_payment %}
+    <p class="mt-1 mb-0 text-danger">Works started on {{ case.works_started_on|date:"j M Y" }}, before compensation was fully paid. Art. 35 requires payment before relocation.</p>
   {% endif %}
 </div>
 {% else %}
-<p class="text-body-secondary mb-0">The 120-day payment clock starts when the district approves the valuation. It has not been approved yet.</p>
+<p class="text-body-secondary mb-0">The 120-day payment clock starts when the District or City of Kigali Council or the Ministry approves the expropriation (Art. 36). It has not been approved yet.</p>
 {% endif %}

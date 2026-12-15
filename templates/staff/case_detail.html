@@ -47,12 +47,15 @@
           </div>
 
           <form method="post" action="{% url 'cases:claim_details' claim.pk %}" class="row g-2 align-items-end mt-2">{% csrf_token %}
-            <div class="col-sm-3"><label class="form-label small" for="share-{{ claim.pk }}">Share %</label>
+            <div class="col-sm-2"><label class="form-label small" for="share-{{ claim.pk }}">Share %</label>
               <input id="share-{{ claim.pk }}" class="form-control form-control-sm" type="number" min="1" max="100" name="share_percent" value="{{ claim.share_percent|default_if_none:'' }}"></div>
-            <div class="col-sm-4"><label class="form-label small" for="bank-{{ claim.pk }}">Bank account</label>
+            <div class="col-sm-3"><label class="form-label small" for="bank-{{ claim.pk }}">Bank account</label>
               <input id="bank-{{ claim.pk }}" class="form-control form-control-sm" name="bank_account" value="{{ claim.bank_account }}"></div>
             <div class="col-sm-3"><label class="form-label small" for="phone-{{ claim.pk }}">Phone</label>
               <input id="phone-{{ claim.pk }}" class="form-control form-control-sm" name="phone" value="{{ claim.phone }}"></div>
+            <div class="col-sm-2"><div class="form-check mb-1">
+              <input id="married-{{ claim.pk }}" class="form-check-input" type="checkbox" name="is_married" {% if claim.is_married %}checked{% endif %}>
+              <label class="form-check-label small" for="married-{{ claim.pk }}">Married</label></div></div>
             <div class="col-sm-2"><button class="btn btn-sm btn-outline-primary w-100">Save</button></div>
           </form>
 
@@ -90,8 +93,11 @@
             {% endfor %}
           </div>
 
+          {% if claim.status == "verified" and not claim.payment %}
+            <p class="mt-2 mb-0 small">Payment goes to: <strong>{{ claim.payment_destination_label }}</strong> (Art. 38)</p>
+          {% endif %}
           {% if claim.payment %}
-            <p class="mt-2 mb-0 text-success">Paid {{ claim.payment.amount|rwf }} on {{ claim.payment.paid_on|date:"j M Y" }} (ref {{ claim.payment.reference }}).</p>
+            <p class="mt-2 mb-0 text-success">Paid {{ claim.payment.amount|rwf }} on {{ claim.payment.paid_on|date:"j M Y" }} to {{ claim.payment.get_destination_display|lower }} (ref {{ claim.payment.reference }}).</p>
           {% elif claim.status == "verified" and case.stage == "ready" %}
             <a class="btn btn-sm btn-primary mt-2" href="{% url 'cases:payment_add' claim.pk %}">Record payment</a>
           {% endif %}
@@ -112,13 +118,39 @@
 
   <div class="col-xl-4">
     <section class="panel">
-      <h2>Valuation</h2>
-      <p class="mb-2">Value: <strong>{{ case.valuation_amount|rwf }}</strong></p>
+      <h2>Valuation and dates</h2>
+      {% if case.valuation_amount %}
+      <table class="table table-sm mb-3">
+        <tr><td>Land and assets</td><td class="text-end num text-nowrap">{{ case.valuation_amount|rwf }}</td></tr>
+        <tr><td>Disturbance allowance, 5% (Art. 28)</td><td class="text-end num text-nowrap">{{ case.disturbance_allowance|rwf }}</td></tr>
+        <tr class="fw-bold"><td>Fair compensation</td><td class="text-end num text-nowrap">{{ case.fair_compensation|rwf }}</td></tr>
+      </table>
+      {% endif %}
       <form method="post" action="{% url 'cases:case_valuation' case.reference %}">{% csrf_token %}
         {% with form=valuation_form %}{% include "includes/form_fields.html" %}{% endwith %}
-        <button class="btn btn-outline-primary btn-sm">Save valuation</button>
+        <button class="btn btn-outline-primary btn-sm">Save valuation and dates</button>
       </form>
     </section>
+
+    <section class="panel">
+      <h2>Where the money goes</h2>
+      <p class="small text-body-secondary">Art. 38. A dispute or a missing account does not stop payment: the law says where the money goes instead.</p>
+      <form method="post" action="{% url 'cases:case_arrangements' case.reference %}">{% csrf_token %}
+        {% with form=arrangements_form %}{% include "includes/form_fields.html" %}{% endwith %}
+        <button class="btn btn-outline-primary btn-sm">Save arrangements</button>
+      </form>
+    </section>
+
+    {% if case.approved_on %}
+    <section class="panel">
+      <h2>Extension (Art. 37)</h2>
+      <p class="small text-body-secondary">Only if both sides agree to continue after the 120 days. The 5% of fair compensation ({{ case.five_percent_of_fair_compensation|rwf }}) must be paid first, and the extension cannot go past {{ case.latest_extension_date|date:"j M Y" }}. Clear all three dates to remove it.</p>
+      <form method="post" action="{% url 'cases:case_extension' case.reference %}">{% csrf_token %}
+        {% with form=extension_form %}{% include "includes/form_fields.html" %}{% endwith %}
+        <button class="btn btn-outline-primary btn-sm">Save extension</button>
+      </form>
+    </section>
+    {% endif %}
 
     <section class="panel">
       <h2>Change stage</h2>
