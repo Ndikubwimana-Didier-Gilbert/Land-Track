@@ -134,3 +134,58 @@ class StaffCaseWorkflowTests(TestCase):
                                     {"amount": "1000", "paid_on": timezone.localdate().isoformat(), "reference": "T1"})
         self.assertEqual(response.status_code, 302)
         self.assertEqual(claim.payment.amount, 1000)
+
+
+class LawRulesViewTests(TestCase):
+    """Law N° 32/2015, Articles 36-38, through the staff pages."""
+
+    def setUp(self):
+        make_staff()
+        self.client.login(username="officer", password="pw-12345!")
+
+    def test_extension_cannot_exceed_one_year(self):
+        case = make_case(approved_on=timezone.localdate() - timedelta(days=125), stage="verification")
+        too_late = case.deadline + timedelta(days=366)
+        response = self.client.post(reverse("cases:case_extension", args=[case.reference]), {
+            "extension_agreed_on": timezone.localdate().isoformat(),
+            "extension_until": too_late.isoformat(),
+        }, follow=True)
+        self.assertContains(response, "one year after the 120 days end")
+        case.refresh_from_db()
+        self.assertIsNone(case.extension_until)
+
+    def test_valid_extension_is_saved_and_logged(self):
+        case = make_case(approved_on=timezone.localdate() - timedelta(days=125), stage="verification")
+        self.client.post(reverse("cases:case_extension", args=[case.reference]), {
+            "extension_agreed_on": timezone.localdate().isoformat(),
+            "extension_until": (case.deadline + timedelta(days=90)).isoformat(),
+            "extension_penalty_paid_on": timezone.localdate().isoformat(),
+        })
+        case.refresh_from_db()
+        self.assertTrue(case.extension_in_force)
+        self.assertTrue(case.events.filter(action="Extension agreed (Art. 37)").exists())
+
+    def test_lapsed_case_cannot_be_paid(self):
+        case = make_case(approved_on=timezone.localdate() - timedelta(days=130), stage="ready")
+        claim = Claim.objects.create(case=case, full_name="X", national_id="1198080000000777",
+                                     relationship="other", status="verified", share_percent=100,
+                                     bank_account="BK")
+        response = self.client.get(reverse("cases:payment_add", args=[claim.pk]), follow=True)
+        self.assertContains(response, "lapsed (Art. 36)")
+        self.assertFalse(hasattr(Claim.objects.get(pk=claim.pk), "payment"))
+
+    def test_payment_records_the_art_38_destination(self):
+        case = make_case(approved_on=timezone.localdate(), stage="ready", valuation_amount=1000,
+                         co_owner_dispute=True)
+        claim = Claim.objects.create(case=case, full_name="X", national_id="1198080000000777",
+                                     relationship="other", status="verified")
+        self.client.post(reverse("cases:payment_add", args=[claim.pk]), {
+            "amount": "1050", "paid_on": timezone.localdate().isoformat(), "reference": "TRZ-1"})
+        claim.refresh_from_db()
+        self.assertEqual(claim.payment.destination, "treasury_dispute")
+
+    def test_retracting_a_case_sets_the_date(self):
+        case = make_case(approved_on=timezone.localdate(), stage="verification")
+        self.client.post(reverse("cases:case_stage", args=[case.reference]), {"stage": "retracted"})
+        case.refresh_from_db()
+        self.assertEqual((case.stage, case.retracted_on), ("retracted", timezone.localdate()))

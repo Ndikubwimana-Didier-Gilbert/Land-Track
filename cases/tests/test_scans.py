@@ -30,7 +30,7 @@ class ScanUploadTests(TestCase):
         self.case = make_case()
         self.claim = Claim.objects.create(case=self.case, full_name="Uwase Aline",
                                           national_id="1198080000000777", relationship="spouse")
-        self.doc = self.claim.documents.get(doc_type="marriage")
+        self.doc = self.claim.documents.get(doc_type="civil_status")
 
     def upload(self, name, content, doc=None):
         doc = doc or self.doc
