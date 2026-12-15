@@ -1,0 +1,24 @@
+from django.urls import path
+
+from . import views
+
+app_name = "cases"
+
+urlpatterns = [
+    # Public zone
+    path("case/", views.track_case, name="track_case"),
+    # Staff zone
+    path("staff/", views.dashboard, name="dashboard"),
+    path("staff/projects/", views.project_list, name="project_list"),
+    path("staff/projects/add/", views.project_add, name="project_add"),
+    path("staff/cases/", views.case_list, name="case_list"),
+    path("staff/cases/open/", views.case_open, name="case_open"),
+    path("staff/cases/<str:reference>/", views.case_detail, name="case_detail"),
+    path("staff/cases/<str:reference>/valuation/", views.case_valuation, name="case_valuation"),
+    path("staff/cases/<str:reference>/stage/", views.case_stage, name="case_stage"),
+    path("staff/cases/<str:reference>/claims/add/", views.claim_add, name="claim_add"),
+    path("staff/claims/<int:pk>/status/", views.claim_status, name="claim_status"),
+    path("staff/claims/<int:pk>/details/", views.claim_details, name="claim_details"),
+    path("staff/claims/<int:pk>/payment/", views.payment_add, name="payment_add"),
+    path("staff/documents/<int:pk>/", views.document_update, name="document_update"),
+]

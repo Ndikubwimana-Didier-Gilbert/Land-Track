@@ -1,0 +1,321 @@
+from django.contrib import messages
+from django.db import transaction
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from registry.decorators import staff_required
+from registry.models import DISTRICTS, Application, Owner, Parcel
+
+from .forms import (
+    CaseOpenForm, CaseValuationForm, ClaimDetailsForm, ClaimForm, DocumentReceivedForm,
+    PaymentForm, ProjectForm, StageForm, TrackCaseForm,
+)
+from .models import Case, Claim, ClaimDocument, Project, log_event
+
+# ---------------------------------------------------------------- public zone
+
+
+def track_case(request):
+    """Public case tracker. Never shows other people's names or IDs."""
+    form = TrackCaseForm(request.GET or None)
+    case = my_claim = None
+    searched = False
+    if form.is_valid():
+        searched = True
+        reference = form.cleaned_data["reference"].strip().upper()
+        case = (Case.objects.select_related("project", "parcel__location")
+                .filter(reference=reference).first())
+        national_id = form.cleaned_data["national_id"]
+        if case and national_id:
+            my_claim = case.claims.filter(national_id=national_id).first()
+    return render(request, "public/track_case.html", {
+        "form": form, "case": case, "my_claim": my_claim, "searched": searched,
+        "asked_for_claim": bool(form.is_valid() and form.cleaned_data["national_id"]),
+    })
+
+
+# ---------------------------------------------------------------- staff: dashboard
+
+
+def sort_for_dashboard(cases):
+    """Overdue first (most overdue at the top), then by days left, then not yet approved."""
+    def key(case):
+        if case.days_left is None:
+            return (2, 0)
+        return (0 if case.is_overdue else 1, case.days_left)
+    return sorted(cases, key=key)
+
+
+@staff_required
+def dashboard(request):
+    district = request.GET.get("district", "")
+    open_cases = (Case.objects.select_related("project", "parcel__location")
+                  .exclude(stage__in=[Case.Stage.PAID, Case.Stage.CLOSED]))
+    if district:
+        open_cases = open_cases.filter(parcel__location__district=district)
+    open_cases = sort_for_dashboard(open_cases)
+    return render(request, "staff/dashboard.html", {
+        "counts": {
+            "Parcels": Parcel.objects.count(),
+            "Owners": Owner.objects.count(),
+            "Pending applications": Application.objects.filter(
+                status=Application.Status.SUBMITTED).count(),
+            "Open cases": len(open_cases),
+            "Overdue cases": sum(1 for c in open_cases if c.is_overdue),
+        },
+        "cases": open_cases,
+        "district": district,
+        "districts": DISTRICTS,
+    })
+
+
+# ---------------------------------------------------------------- staff: projects
+
+
+@staff_required
+def project_list(request):
+    projects = Project.objects.all()
+    return render(request, "staff/project_list.html", {"projects": projects})
+
+
+@staff_required
+def project_add(request):
+    form = ProjectForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        project = form.save()
+        messages.success(request, f"Project {project.name} added.")
+        return redirect("cases:project_list")
+    return render(request, "staff/simple_form.html",
+                  {"form": form, "title": "Add project", "cancel_url": "cases:project_list"})
+
+
+# ---------------------------------------------------------------- staff: cases
+
+
+@staff_required
+def case_list(request):
+    cases = Case.objects.select_related("project", "parcel__location")
+    district = request.GET.get("district", "")
+    stage = request.GET.get("stage", "")
+    overdue = request.GET.get("overdue") == "1"
+    if district:
+        cases = cases.filter(parcel__location__district=district)
+    if stage:
+        cases = cases.filter(stage=stage)
+    cases = list(cases)
+    if overdue:
+        cases = [c for c in cases if c.is_overdue]
+    return render(request, "staff/case_list.html", {
+        "cases": sort_for_dashboard(cases), "district": district, "stage": stage,
+        "overdue": overdue, "districts": DISTRICTS, "stages": Case.Stage.choices,
+    })
+
+
+@staff_required
+def case_open(request):
+    form = CaseOpenForm(request.POST or None, initial={"parcel": request.GET.get("parcel")})
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            case = form.save()
+            log_event(case, "Case opened", request.user)
+            if case.approved_on:
+                case.stage = Case.Stage.APPROVED
+                case.save(update_fields=["stage"])
+                log_event(case, "Valuation approved: 120-day clock started", request.user)
+            # The parcel's registered owners become the first claimants.
+            for ownership in case.parcel.ownerships.select_related("owner"):
+                Claim.objects.create(
+                    case=case, full_name=ownership.owner.full_name,
+                    national_id=ownership.owner.national_id, phone=ownership.owner.phone,
+                    relationship=Claim.Relationship.REGISTERED_OWNER,
+                    share_percent=ownership.share_percent,
+                )
+        messages.success(request, f"Case {case.reference} opened with "
+                                  f"{case.claims.count()} registered owner(s) as claimants.")
+        return redirect("cases:case_detail", reference=case.reference)
+    return render(request, "staff/simple_form.html",
+                  {"form": form, "title": "Open compensation case",
+                   "cancel_url": "cases:case_list"})
+
+
+@staff_required
+def case_detail(request, reference):
+    case = get_object_or_404(Case.objects.select_related("project", "parcel__location"),
+                             reference=reference)
+    claims = case.claims.prefetch_related("documents").select_related("payment")
+    return render(request, "staff/case_detail.html", {
+        "case": case,
+        "claims": claims,
+        "events": case.events.select_related("done_by"),
+        "hold_reasons": case.hold_reasons(),
+        "valuation_form": CaseValuationForm(instance=case),
+        "stage_form": StageForm(initial={"stage": case.stage}),
+        "claim_form": ClaimForm(case=case),
+        "today": timezone.localdate(),
+        "can_pay": case.stage in (Case.Stage.READY, Case.Stage.PAID),
+    })
+
+
+def back_to_case(case):
+    return redirect("cases:case_detail", reference=case.reference)
+
+
+def show_form_errors(request, form):
+    for field, errors in form.errors.items():
+        label = form.fields[field].label if field in form.fields else ""
+        for error in errors:
+            messages.error(request, f"{label}: {error}" if label else error)
+
+
+@staff_required
+@require_POST
+def case_valuation(request, reference):
+    case = get_object_or_404(Case, reference=reference)
+    was_approved = case.approved_on
+    form = CaseValuationForm(request.POST, instance=case)
+    if not form.is_valid():
+        show_form_errors(request, form)
+        return back_to_case(case)
+    with transaction.atomic():
+        case = form.save()
+        log_event(case, "Valuation details updated", request.user,
+                  note=f"Valuation {case.valuation_amount or '-'} RWF, approved on "
+                       f"{case.approved_on or '-'}")
+        if case.approved_on and not was_approved and case.stage == Case.Stage.VALUATION:
+            case.stage = Case.Stage.APPROVED
+            case.save(update_fields=["stage"])
+            log_event(case, "Valuation approved: 120-day clock started", request.user)
+    messages.success(request, "Valuation details saved.")
+    return back_to_case(case)
+
+
+@staff_required
+@require_POST
+def case_stage(request, reference):
+    case = get_object_or_404(Case, reference=reference)
+    form = StageForm(request.POST)
+    if not form.is_valid():
+        show_form_errors(request, form)
+        return back_to_case(case)
+    new_stage = form.cleaned_data["stage"]
+    if new_stage == case.stage:
+        messages.info(request, "The case is already at that stage.")
+        return back_to_case(case)
+    error = case.stage_change_error(new_stage)
+    if error:
+        messages.error(request, error)
+        return back_to_case(case)
+    case.stage = new_stage
+    case.save(update_fields=["stage"])
+    log_event(case, f"Stage changed to {case.get_stage_display()}", request.user,
+              note=form.cleaned_data["note"])
+    messages.success(request, f"Stage changed to {case.get_stage_display()}.")
+    return back_to_case(case)
+
+
+# ---------------------------------------------------------------- staff: claims
+
+
+@staff_required
+@require_POST
+def claim_add(request, reference):
+    case = get_object_or_404(Case, reference=reference)
+    form = ClaimForm(request.POST, case=case)
+    if not form.is_valid():
+        show_form_errors(request, form)
+        return back_to_case(case)
+    with transaction.atomic():
+        claim = form.save(commit=False)
+        claim.case = case
+        claim.save()
+        log_event(case, f"Claimant added ({claim.get_relationship_display()})", request.user)
+    messages.success(request, f"Claim by {claim.full_name} added.")
+    return back_to_case(case)
+
+
+@staff_required
+@require_POST
+def claim_status(request, pk):
+    claim = get_object_or_404(Claim, pk=pk)
+    new_status = request.POST.get("status")
+    if new_status not in (Claim.Status.VERIFIED, Claim.Status.REJECTED, Claim.Status.PENDING):
+        messages.error(request, "Unknown claim status.")
+        return back_to_case(claim.case)
+    if hasattr(claim, "payment"):
+        messages.error(request, "This claimant has already been paid; the claim cannot change.")
+        return back_to_case(claim.case)
+    claim.status = new_status
+    claim.save(update_fields=["status"])
+    log_event(claim.case, f"A claim was marked {claim.get_status_display().lower()}",
+              request.user, note=claim.full_name)
+    messages.success(request, f"{claim.full_name}: {claim.get_status_display()}.")
+    return back_to_case(claim.case)
+
+
+@staff_required
+@require_POST
+def claim_details(request, pk):
+    claim = get_object_or_404(Claim, pk=pk)
+    form = ClaimDetailsForm(request.POST, instance=claim)
+    if form.is_valid():
+        form.save()
+        log_event(claim.case, "Claimant details updated", request.user, note=claim.full_name)
+        messages.success(request, f"Details for {claim.full_name} saved.")
+    else:
+        show_form_errors(request, form)
+    return back_to_case(claim.case)
+
+
+@staff_required
+@require_POST
+def document_update(request, pk):
+    document = get_object_or_404(ClaimDocument.objects.select_related("claim__case"), pk=pk)
+    case = document.claim.case
+    if request.POST.get("status") == ClaimDocument.Status.MISSING:
+        document.status = ClaimDocument.Status.MISSING
+        document.received_on = None
+        document.save()
+        log_event(case, f"Document marked missing: {document.get_doc_type_display()}",
+                  request.user, note=document.claim.full_name)
+        return back_to_case(case)
+
+    form = DocumentReceivedForm(request.POST)
+    if not form.is_valid():
+        show_form_errors(request, form)
+        return back_to_case(case)
+    document.status = ClaimDocument.Status.RECEIVED
+    document.received_on = form.cleaned_data["received_on"]
+    document.save()
+    log_event(case, f"Document received: {document.get_doc_type_display()}",
+              request.user, note=document.claim.full_name)
+    return back_to_case(case)
+
+
+@staff_required
+def payment_add(request, pk):
+    claim = get_object_or_404(Claim.objects.select_related("case"), pk=pk)
+    case = claim.case
+    if claim.status != Claim.Status.VERIFIED or hasattr(claim, "payment"):
+        messages.error(request, "Only verified claimants without a payment can be paid.")
+        return back_to_case(case)
+    if case.stage != Case.Stage.READY:
+        messages.error(request, "Move the case to 'Ready for payment' before recording payments.")
+        return back_to_case(case)
+
+    suggested = None
+    if case.valuation_amount and claim.share_percent:
+        suggested = case.valuation_amount * claim.share_percent / 100
+    form = PaymentForm(request.POST or None,
+                       initial={"amount": suggested, "paid_on": timezone.localdate()})
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            payment = form.save(commit=False)
+            payment.claim = claim
+            payment.save()
+            log_event(case, "Payment recorded", request.user,
+                      note=f"{claim.full_name}: {payment.amount} RWF")
+        messages.success(request, f"Payment to {claim.full_name} recorded.")
+        return back_to_case(case)
+    return render(request, "staff/payment_form.html",
+                  {"form": form, "claim": claim, "case": case})
