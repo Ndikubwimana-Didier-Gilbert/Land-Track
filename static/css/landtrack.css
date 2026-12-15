@@ -59,6 +59,39 @@ h3 { font-size: 1.15rem; }
 .stat-line div { min-width: 8rem; }
 .stat-line strong { display: block; font-size: 1.9rem; color: var(--lt-navy); font-variant-numeric: tabular-nums; }
 .stat-line .overdue strong { color: var(--lt-red); }
+.stat-line .held strong { color: var(--lt-amber); }
+.stat-line strong small { font-size: 1rem; font-weight: 400; color: #5b6b7a; }
+
+/* The 120 days of the law, drawn with the same ruler as a case. */
+.law-ruler figcaption { color: #fff; font-weight: 700; margin-bottom: .5rem; }
+.law-ruler-bar { display: flex; height: .9rem; border-radius: 3px; overflow: hidden; outline: 1px solid rgba(255,255,255,.25); }
+.law-ruler-bar .safe { flex: 3; background: rgba(143,211,184,.75); }
+.law-ruler-bar .last { flex: 1; background: rgba(231,178,92,.85); }
+/* Columns match the bar: day 0-90 is 3/4 of it, the last 30 days 1/4; day 120 sits at the right end. */
+.law-ruler-marks { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; grid-template-columns: 3fr 1fr; row-gap: .6rem; font-size: .85rem; color: #c9d6e2; line-height: 1.35; }
+.law-ruler-marks li { border-left: 2px solid rgba(255,255,255,.35); padding-left: .5rem; padding-right: .5rem; }
+.law-ruler-marks li:nth-child(2) { border-color: #e7b25c; }
+.law-ruler-marks li:nth-child(3) { grid-column: 1 / -1; justify-self: end; max-width: 30ch; text-align: right;
+  border-left: 0; border-right: 2px solid #f08a7e; padding-left: 0; }
+.law-ruler-marks strong { display: block; color: #fff; font-variant-numeric: tabular-nums; }
+@media (max-width: 575.98px) {
+  .law-ruler-marks { grid-template-columns: 1fr; }
+  .law-ruler-marks li:nth-child(3) { justify-self: start; text-align: left; max-width: none;
+    border-right: 0; border-left: 2px solid #f08a7e; padding-left: .5rem; }
+  .stat-line { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  .stat-line div { min-width: 0; }
+  .stat-line strong { font-size: 1.5rem; }
+}
+
+.rights { list-style: none; padding: 0; margin: 0; }
+.rights li { padding: .7rem 0; border-bottom: 1px solid var(--lt-line); }
+.rights li:first-child { border-top: 1px solid var(--lt-line); }
+.rights .art { white-space: nowrap; font-size: .8rem; color: var(--lt-green); font-weight: 700; margin-left: .25rem; }
+.papers-table th { width: 42%; font-weight: 700; color: var(--lt-navy); }
+.papers-table th, .papers-table td { padding: .65rem .5rem; vertical-align: top; }
+.register-band h2 { font-weight: 700; }
+.register-band { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: center; justify-content: space-between;
+  background: #fff; border: 1px solid var(--lt-line); border-left: 4px solid var(--lt-green); border-radius: .5rem; padding: 1.25rem 1.4rem; }
 .steps { counter-reset: step; list-style: none; padding: 0; }
 .steps li { counter-increment: step; position: relative; padding-left: 2.6rem; margin-bottom: 1rem; }
 .steps li::before {

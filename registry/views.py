@@ -1,11 +1,13 @@
 from django.contrib import messages
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Q, Sum
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from cases.models import Case
+from cases.models import (
+    PAYMENT_DEADLINE_DAYS, WARNING_DAYS, Case, Claim, ClaimDocument, Payment,
+)
 
 from .decorators import confirm_delete, staff_required
 from .forms import (
@@ -17,18 +19,49 @@ from .models import DISTRICTS, Application, Location, Owner, Ownership, Parcel
 # ---------------------------------------------------------------- public zone
 
 
+def papers_to_bring():
+    """Rows for the home page "Papers to bring" table.
+
+    Built from Claim.required_documents(), the same rule that makes each claimant's
+    checklist, so the home page can never disagree with what the land office asks for.
+    """
+    R = Claim.Relationship
+    groups = [
+        ("Registered owner", [R.REGISTERED_OWNER]),
+        ("Spouse", [R.SPOUSE]),
+        ("Child, sibling or other heir", [R.CHILD, R.SIBLING, R.OTHER_HEIR]),
+        ("Anyone else, for example a buyer", [R.OTHER]),
+    ]
+    labels = dict(ClaimDocument.DocType.choices)
+    everyone = set(Claim(relationship=R.OTHER).required_documents()) & set(
+        Claim(relationship=R.REGISTERED_OWNER).required_documents())
+    rows = [("Everyone", [labels[d] for d in sorted(everyone)])]
+    for who, relationships in groups:
+        papers = [d for d in Claim(relationship=relationships[0]).required_documents() if d not in everyone]
+        rows.append((who, [labels[d] for d in papers]))
+    plain = set(Claim(relationship=R.REGISTERED_OWNER).required_documents())
+    married = [d for d in Claim(relationship=R.REGISTERED_OWNER, is_married=True).required_documents()
+               if d not in plain]
+    rows.append(("Also, if you are married", [labels[d] for d in married]))
+    return rows
+
+
 def home(request):
-    return render(request, "public/home.html")
+    return render(request, "public/home.html", {
+        "papers": papers_to_bring(),
+        "deadline_days": PAYMENT_DEADLINE_DAYS,
+        "warning_from": PAYMENT_DEADLINE_DAYS - WARNING_DAYS,
+    })
 
 
 def api_stats(request):
     """JSON statistics for the home page, loaded with AJAX (fetch)."""
-    open_cases = [c for c in Case.objects.exclude(stage__in=[Case.Stage.PAID, Case.Stage.CLOSED])]
+    open_cases = list(Case.objects.exclude(stage__in=Case.FINISHED_STAGES))
     return JsonResponse({
-        "parcels": Parcel.objects.count(),
-        "applications": Application.objects.count(),
         "open_cases": len(open_cases),
+        "on_hold_cases": sum(1 for c in open_cases if c.hold_reasons()),
         "overdue_cases": sum(1 for c in open_cases if c.is_overdue),
+        "paid_to_families": int(Payment.objects.aggregate(total=Sum("amount"))["total"] or 0),
     })
 
 

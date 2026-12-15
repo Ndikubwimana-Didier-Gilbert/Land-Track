@@ -7,13 +7,25 @@
     <div class="row g-4 align-items-center">
       <div class="col-lg-6">
         <h1>Where is my land compensation?</h1>
-        <p class="mt-3">When land is taken for a road, school or power line, the law says owners must be paid within 120 days of approval. LandTrack shows how far a case has got, how many days are left, and what is holding payment up.</p>
+        <p class="mt-3">When land is taken for a road, school or power line, the law says owners must be paid within {{ deadline_days }} days of approval. LandTrack shows how far a case has got, how many days are left, and what is holding payment up.</p>
+
+        <figure class="law-ruler mt-4 mb-0">
+          <figcaption>Your {{ deadline_days }} days (Law N° 32/2015, Art. 36)</figcaption>
+          <div class="law-ruler-bar" aria-hidden="true">
+            <span class="safe"></span><span class="last"></span>
+          </div>
+          <ol class="law-ruler-marks">
+            <li><strong>Day 0</strong> The district or ministry approves. The clock starts.</li>
+            <li><strong>Day {{ warning_from }}</strong> Last 30 days.</li>
+            <li><strong>Day {{ deadline_days }}</strong> You must be paid. If not, the expropriation is void unless you agree to continue.</li>
+          </ol>
+        </figure>
       </div>
       <div class="col-lg-5 offset-lg-1">
         <form class="lookup" method="get" action="{% url 'cases:track_case' %}">
           <label for="ref" class="form-label">Case reference</label>
           <input id="ref" name="reference" class="form-control form-control-lg" placeholder="CMP-2026-00001" required>
-          <div class="form-text mb-3">It is on the letter from your district land office.</div>
+          <div class="form-text mb-3">It is on the letter from your district land office. On the next page you can add your national ID to see your own claim, papers and balance.</div>
           <button class="btn btn-primary btn-lg w-100" type="submit">Check my case</button>
         </form>
       </div>
@@ -23,32 +35,74 @@
 
 <div class="container">
   <div class="stat-line" id="stats" aria-live="polite">
-    <div><strong data-stat="parcels">-</strong>registered parcels</div>
-    <div><strong data-stat="applications">-</strong>registration applications</div>
     <div><strong data-stat="open_cases">-</strong>open compensation cases</div>
-    <div class="overdue"><strong data-stat="overdue_cases">-</strong>cases past the 120-day limit</div>
+    <div class="held"><strong data-stat="on_hold_cases">-</strong>on hold, waiting for papers or decisions</div>
+    <div class="overdue"><strong data-stat="overdue_cases">-</strong>past the {{ deadline_days }}-day limit</div>
+    <div><strong><span data-stat="paid_to_families">-</span> <small>RWF</small></strong>paid to families so far</div>
+  </div>
+
+  <div class="row g-5 pt-5">
+    <section class="col-lg-6" aria-labelledby="rights">
+      <h2 id="rights">Your rights</h2>
+      <p class="text-body-secondary">From Law N° 32/2015 on expropriation in the public interest.</p>
+      <ul class="rights">
+        <li><strong>Fair compensation</strong> is the value of your land and everything on it, plus 5% for the disturbance. <span class="art">Art. 28</span></li>
+        <li><strong>You can object</strong> to the valuation within 7 days after it is approved. <span class="art">Art. 33</span></li>
+        <li><strong>You are paid within {{ deadline_days }} days</strong> of approval. If not, the expropriation is void unless both sides agree to continue, and then you are owed an extra 5%. <span class="art">Art. 36, 37</span></li>
+        <li><strong>You are paid before you move</strong>, and then you have 120 days to leave. <span class="art">Art. 35, 36</span></li>
+        <li><strong>A family dispute cannot block payment forever.</strong> The money is kept at the public treasury until the dispute is settled. <span class="art">Art. 38</span></li>
+        <li><strong>Never sign that you were paid in full</strong> if money is still owed. Ask for your payment statement first.</li>
+      </ul>
+    </section>
+
+    <section class="col-lg-5 offset-lg-1" aria-labelledby="papers">
+      <h2 id="papers">Papers to bring</h2>
+      <p class="text-body-secondary">The land office cannot verify your claim until it has these. Ask for a receipt when you hand them in.</p>
+      <table class="table papers-table">
+        <tbody>
+        {% for who, docs in papers %}
+          <tr><th scope="row">{{ who }}</th><td>{{ docs|join:", " }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
   </div>
 
   <div class="row g-5 py-5">
-    <div class="col-lg-6">
-      <h2>How a compensation case moves</h2>
+    <section class="col-lg-6" aria-labelledby="stages">
+      <h2 id="stages">How a compensation case moves</h2>
       <ol class="steps mt-3">
-        <li><strong>Valuation.</strong> A valuer sets the value of the land and what is on it.</li>
-        <li><strong>Approval.</strong> The district or City of Kigali approves it. The 120-day clock starts.</li>
+        <li><strong>Valuation.</strong> A certified valuer lists the land, buildings, crops and trees, and what each is worth.</li>
+        <li><strong>Approval.</strong> The district, City of Kigali or ministry approves. The {{ deadline_days }}-day clock starts.</li>
         <li><strong>Verifying claimants.</strong> Everyone with a right to the land is checked, with their papers and bank details.</li>
         <li><strong>Ready for payment.</strong> Nothing is missing, and the shares add up to 100%.</li>
-        <li><strong>Paid.</strong> Each verified claimant receives their share.</li>
+        <li><strong>Paid.</strong> Every verified claimant has received their full share.</li>
       </ol>
-    </div>
-    <div class="col-lg-5 offset-lg-1">
-      <h2>Registering land?</h2>
-      <p>Send a registration request to your land office, then follow it with the reference number you receive.</p>
-      <p class="d-flex gap-2 flex-wrap">
-        <a class="btn btn-primary" href="{% url 'registry:apply' %}">Start a registration</a>
-        <a class="btn btn-outline-primary" href="{% url 'registry:track_application' %}">Track an application</a>
-      </p>
-    </div>
+      <p class="small text-body-secondary mb-0">If the {{ deadline_days }} days pass without payment and no extension is agreed, the expropriation is void (Art. 36). If the project is cancelled, you are owed 5% of the fair compensation, or 10% after an extension (Art. 37).</p>
+    </section>
+
+    <section class="col-lg-5 offset-lg-1" aria-labelledby="stuck">
+      <h2 id="stuck">Payment stuck? What you can do</h2>
+      <ol class="steps mt-3">
+        <li><strong>Check your case</strong> above with your case reference and national ID. It lists exactly what is holding payment.</li>
+        <li><strong>Bring any missing papers</strong> to your district land office and keep the receipt.</li>
+        <li><strong>Give a bank account in writing.</strong> Without one within 30 days of being asked, your money goes to the public treasury (Art. 38).</li>
+        <li><strong>Ask for your payment statement.</strong> It shows what you were assessed, what you were paid and what is still owed.</li>
+        <li><strong>Still stuck?</strong> Take your reference, receipts and statement to the Office of the Ombudsman.</li>
+      </ol>
+    </section>
   </div>
+
+  <section class="register-band mb-5" aria-labelledby="register">
+    <div>
+      <h2 id="register" class="h3 mb-1">Registering land?</h2>
+      <p class="mb-0">Send a registration request to your land office, then follow it with the reference number you receive.</p>
+    </div>
+    <p class="d-flex gap-2 flex-wrap mb-0">
+      <a class="btn btn-primary" href="{% url 'registry:apply' %}">Start a registration</a>
+      <a class="btn btn-outline-primary" href="{% url 'registry:track_application' %}">Track an application</a>
+    </p>
+  </section>
 </div>
 {% endblock %}
 {% block scripts %}

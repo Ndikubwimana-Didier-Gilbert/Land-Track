@@ -9,7 +9,10 @@ ITE3162 Interactive Web Design group project.
 ## Features
 
 **Public pages (no login)**
-- **Home:** live statistics loaded with AJAX from `/api/stats/`.
+- **Home:** written for families. A case lookup, the 120 days of the law drawn as a ruler, live
+  statistics loaded with AJAX from `/api/stats/` (open cases, on hold, past the limit, money paid),
+  the owner's rights under Law 32/2015, the papers each kind of claimant must bring (generated from
+  the same rule as the claimant checklist), and what to do when a payment is stuck.
 - **Register land:** send a registration request and receive a reference number.
 - **Track application:** see whether a request is submitted, approved or rejected.
 - **Track compensation:** see a case's stage, the 120-day clock, why payment is on hold, and its
