@@ -118,5 +118,7 @@ class ScanUploadTests(TestCase):
         self.client.logout()
         page = self.client.get(reverse("cases:track_case"), {
             "reference": self.case.reference, "national_id": "1198080000000777"}).content.decode()
-        self.assertIn("Copy kept by land office", page)
+        self.assertIn("Copy kept (fingerprint)", page)
+        self.doc.refresh_from_db()
+        self.assertIn(self.doc.short_fingerprint, page)
         self.assertNotIn(reverse("cases:document_scan", args=[self.doc.pk]), page)

@@ -133,7 +133,7 @@ class StaffCaseWorkflowTests(TestCase):
         response = self.client.post(reverse("cases:payment_add", args=[claim.pk]),
                                     {"amount": "1000", "paid_on": timezone.localdate().isoformat(), "reference": "T1"})
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(claim.payment.amount, 1000)
+        self.assertEqual(claim.paid_total, 1000)
 
 
 class LawRulesViewTests(TestCase):
@@ -172,7 +172,7 @@ class LawRulesViewTests(TestCase):
                                      bank_account="BK")
         response = self.client.get(reverse("cases:payment_add", args=[claim.pk]), follow=True)
         self.assertContains(response, "lapsed (Art. 36)")
-        self.assertFalse(hasattr(Claim.objects.get(pk=claim.pk), "payment"))
+        self.assertFalse(Claim.objects.get(pk=claim.pk).payments.exists())
 
     def test_payment_records_the_art_38_destination(self):
         case = make_case(approved_on=timezone.localdate(), stage="ready", valuation_amount=1000,
@@ -182,7 +182,7 @@ class LawRulesViewTests(TestCase):
         self.client.post(reverse("cases:payment_add", args=[claim.pk]), {
             "amount": "1050", "paid_on": timezone.localdate().isoformat(), "reference": "TRZ-1"})
         claim.refresh_from_db()
-        self.assertEqual(claim.payment.destination, "treasury_dispute")
+        self.assertEqual(claim.payments.get().destination, "treasury_dispute")
 
     def test_retracting_a_case_sets_the_date(self):
         case = make_case(approved_on=timezone.localdate(), stage="verification")

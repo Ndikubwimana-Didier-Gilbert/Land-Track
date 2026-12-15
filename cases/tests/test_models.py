@@ -98,8 +98,7 @@ class ClockAndLegalStatusTests(TestCase):
         claim = add_claim(case, status="verified", share=100, bank="BK")
         pay(claim, paid_on=days_ago(150))  # day 50
         self.assertEqual(case.legal_status, LegalStatus.PAID_ON_TIME)
-        claim.payment.paid_on = days_ago(10)  # day 190
-        claim.payment.save()
+        claim.payments.update(paid_on=days_ago(10))  # day 190
         self.assertEqual(case.legal_status, LegalStatus.PAID_LATE)
 
     def test_relocation_deadline_is_120_days_after_last_payment(self):
@@ -219,7 +218,7 @@ class HoldReasonTests(TestCase):
     def test_paid_requires_payments(self):
         receive_all(add_claim(self.case, status="verified", share=100, bank="BK"))
         self.assertIsNone(self.case.stage_change_error(Case.Stage.READY))
-        self.assertIn("no payment recorded", self.case.stage_change_error(Case.Stage.PAID))
+        self.assertIn("not received their full assessed amount", self.case.stage_change_error(Case.Stage.PAID))
 
     def test_stage_needs_approval_date(self):
         self.case.approved_on = None
