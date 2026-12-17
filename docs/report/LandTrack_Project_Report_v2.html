@@ -3,219 +3,374 @@
 <head>
 <meta charset="utf-8">
 <title>LandTrack: Smart Land Management System | Project Report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
-  @page { size: A4; margin: 14mm 14mm 16mm; }
-  :root { --navy:#15304a; --green:#1f7a5c; --soft:#eef3f6; --line:#d3dce3; --ink:#1b2733; --muted:#5b6b7a; --amber:#b7791f; --red:#a8322a; }
+  @page { size: A4; margin: 15mm 15mm 17mm; }
+  /* Rwanda flag colours, the same as the application */
+  :root { --blue:#00a1de; --blue-dark:#00658b; --blue-soft:#e6f6fc; --yellow:#fad201; --yellow-soft:#fff8d1; --yellow-text:#7a5f00;
+          --green:#20603d; --green-soft:#e4efe8; --red:#a8322a; --line:#d5dde2; --ink:#1c2a33; --muted:#566673; }
   * { box-sizing: border-box; }
-  body { font-family: "Liberation Sans", Arial, Helvetica, sans-serif; color: var(--ink); font-size: 9.6pt; line-height: 1.42; margin: 0; }
-  header.cover { background: var(--navy); color: #fff; padding: 13px 18px 12px; border-bottom: 4px solid var(--green); }
-  header.cover .members { font-size: 8.8pt; line-height: 1.3; }
-  header.cover h1 { font-size: 21pt; margin: 6px 0 2px; letter-spacing: -.01em; }
-  header.cover .sub { color: #9fe0c4; font-size: 10.5pt; }
-  header.cover .demo { font-size: 8pt; color: #c9d6e2; margin-top: 3px; }
-  h2 { color: var(--navy); font-size: 12.5pt; margin: 13px 0 5px; padding-bottom: 3px; border-bottom: 1px solid var(--line); break-after: avoid; }
-  h2 .n { color: var(--green); margin-right: 6px; }
-  h3 { font-size: 10pt; color: var(--navy); margin: 8px 0 3px; }
-  p { margin: 0 0 6px; }
-  ul { margin: 2px 0 6px; padding-left: 16px; }
-  li { margin-bottom: 2px; }
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 6px 0 8px; }
-  .stat { background: var(--soft); border-top: 3px solid var(--green); padding: 6px 8px; font-size: 8.3pt; }
-  .stat b { display: block; font-size: 16pt; color: var(--green); line-height: 1.1; }
-  .stat i { color: var(--muted); font-size: 7.6pt; }
-  table { width: 100%; border-collapse: collapse; margin: 4px 0 8px; font-size: 8.5pt; }
+  body { font-family: "Atkinson Hyperlegible", "Liberation Sans", Arial, sans-serif; color: var(--ink); font-size: 10pt; line-height: 1.45; margin: 0; }
+  .stripe { height: 7px; background: linear-gradient(to right, var(--blue) 0 50%, var(--yellow) 50% 75%, var(--green) 75% 100%); }
+  header.cover { background: var(--blue-soft); padding: 14px 18px 14px; border-bottom: 3px solid var(--blue); }
+  header.cover .course { font-size: 9pt; color: var(--muted); }
+  header.cover h1 { font-size: 23pt; line-height: 1.1; margin: 6px 0 4px; color: var(--blue-dark); }
+  header.cover .sub { font-size: 11pt; color: var(--green); font-weight: 700; }
+  header.cover .meta { display: flex; gap: 24px; margin-top: 8px; font-size: 8.8pt; }
+  header.cover .meta b { color: var(--blue-dark); white-space: nowrap; }
+  h2 { color: var(--blue-dark); font-size: 14pt; margin: 16px 0 6px; padding-bottom: 3px; border-bottom: 2px solid var(--blue); break-after: avoid; }
+  h2 .n { display: inline-block; min-width: 22px; color: var(--green); }
+  h3 { font-size: 11pt; color: var(--green); margin: 10px 0 4px; break-after: avoid; }
+  p { margin: 0 0 7px; }
+  ul, ol { margin: 2px 0 7px; padding-left: 18px; }
+  li { margin-bottom: 3px; }
+  .statement { border: 2px solid var(--blue-dark); border-left-width: 8px; background: #fff; padding: 9px 13px; margin: 8px 0 10px; font-size: 11pt; line-height: 1.5; }
+  .statement b.lead { display: block; color: var(--blue-dark); font-size: 10pt; margin-bottom: 2px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0 10px; break-inside: avoid; }
+  .stat { background: var(--blue-soft); border-top: 4px solid var(--blue); padding: 7px 9px; font-size: 8.6pt; }
+  .stat:nth-child(2) { border-top-color: var(--yellow); background: var(--yellow-soft); }
+  .stat:nth-child(3) { border-top-color: var(--green); background: var(--green-soft); }
+  .stat:nth-child(4) { border-top-color: var(--red); background: #f8e9e7; }
+  .stat b { display: block; font-size: 17pt; color: var(--blue-dark); line-height: 1.1; margin-bottom: 2px; }
+  .stat i { color: var(--muted); font-size: 7.8pt; }
+  .story { background: var(--yellow-soft); border-left: 5px solid var(--yellow); padding: 8px 12px; margin: 8px 0; font-size: 9.4pt; break-inside: avoid; }
+  .story b.t { color: var(--yellow-text); }
+  table { width: 100%; border-collapse: collapse; margin: 5px 0 10px; font-size: 8.9pt; }
   tr { break-inside: avoid; }
-  th { background: var(--navy); color: #fff; text-align: left; padding: 4px 6px; font-weight: 700; }
-  td { padding: 4px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  tr:nth-child(even) td { background: #f6f9fb; }
-  tr.ours td { background: #e5f2ec; }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 8px; break-inside: avoid; }
-  .box { border: 1px solid var(--line); font-size: 8.5pt; }
-  .box h4 { margin: 0; padding: 4px 8px; color: #fff; background: var(--green); font-size: 9pt; }
-  .box.grey h4 { background: #5f6b76; }
-  .box.navy h4 { background: var(--navy); }
-  .box ul { padding: 5px 8px 4px 22px; margin: 0; }
-  .flow { display: flex; gap: 5px; align-items: stretch; margin: 6px 0; }
-  .flow div { flex: 1; border: 1px solid var(--navy); border-radius: 5px; padding: 5px 4px; text-align: center; font-size: 8pt; position: relative; }
-  .flow div b { display: block; color: var(--green); }
-  .flow div.end { background: #e5f2ec; }
-  .note { font-size: 8pt; color: var(--muted); }
-  .callout { border-left: 3px solid var(--amber); background: #fbf5ea; padding: 5px 9px; margin: 6px 0; font-size: 8.6pt; }
-  .arch { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin: 6px 0; break-inside: avoid; }
-  .layer { border: 1px solid var(--navy); border-radius: 5px; padding: 5px 8px; margin-bottom: 5px; font-size: 8.5pt; text-align: center; }
-  .layer.old { border-color: #9aa7b2; color: var(--muted); background: #f4f6f8; }
-  .layer.new { border-color: var(--green); background: #eaf5f0; }
-  .layer b { display: block; }
-  .down { text-align: center; color: var(--muted); line-height: 1; margin: -2px 0 3px; font-size: 9pt; }
-  figure { margin: 6px 0 8px; break-inside: avoid; }
-  figure img { width: 100%; border: 1px solid var(--line); display: block; max-height: 50mm; object-fit: cover; object-position: top; }
-  figcaption { font-size: 7.8pt; color: var(--muted); margin-top: 2px; }
-  .figs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .done { color: var(--green); font-weight: 700; } .next { color: var(--amber); font-weight: 700; }
-  .refs { font-size: 7.5pt; color: #44525f; line-height: 1.35; }
+  th { background: var(--blue-dark); color: #fff; text-align: left; padding: 5px 7px; font-weight: 700; }
+  td { padding: 5px 7px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:nth-child(even) td { background: #f5f8fa; }
+  tr.ours td { background: var(--green-soft); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 7px 0 10px; break-inside: avoid; }
+  .box { border: 1px solid var(--line); border-top: 4px solid var(--green); padding: 6px 10px; font-size: 9pt; }
+  .box.blue { border-top-color: var(--blue); } .box.yellow { border-top-color: var(--yellow); } .box.grey { border-top-color: #8a97a2; }
+  .box h4 { margin: 0 0 4px; color: var(--blue-dark); font-size: 10pt; }
+  .box ul, .box ol { margin: 0; }
+  .flow { display: flex; gap: 6px; margin: 7px 0 9px; break-inside: avoid; }
+  .flow div { flex: 1; border: 1px solid var(--blue); border-radius: 6px; padding: 6px 5px; text-align: center; font-size: 8.3pt; background: #fff; }
+  .flow div b { display: block; color: var(--blue-dark); font-size: 10pt; }
+  .flow div.warn { border-color: #e0bc00; background: var(--yellow-soft); }
+  .flow div.end { border-color: var(--green); background: var(--green-soft); }
+  .callout { border-left: 4px solid var(--blue); background: var(--blue-soft); padding: 6px 11px; margin: 7px 0; font-size: 9pt; break-inside: avoid; }
+  .guide-step { display: grid; grid-template-columns: 26px 1fr; gap: 6px; margin: 0 0 6px; break-inside: avoid; }
+  .guide-step .num { width: 22px; height: 22px; border-radius: 50%; background: var(--green); color: #fff; font-weight: 700; text-align: center; line-height: 22px; font-size: 9.5pt; }
+  .guide-step.staff .num { background: var(--blue-dark); }
+  .guide-step .why { color: var(--muted); font-size: 8.8pt; display: block; }
+  figure { margin: 6px 0 12px; break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid var(--line); display: block; }
+  figure.half img { max-height: 100mm; object-fit: cover; object-position: top; }
+  figure.mid { width: 74%; margin-left: auto; margin-right: auto; }
+  figure.mid img { max-height: 105mm; object-fit: cover; object-position: top; }
+  figcaption { font-size: 8.2pt; color: var(--muted); margin-top: 3px; }
+  figcaption b { color: var(--blue-dark); }
+  .figs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+  .arch { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 6px; margin: 7px 0; break-inside: avoid; }
+  .arch div { border: 1px solid var(--blue); border-radius: 6px; padding: 6px; font-size: 8.4pt; text-align: center; }
+  .arch div b { display: block; color: var(--blue-dark); }
+  .done { color: var(--green); font-weight: 700; } .next { color: var(--yellow-text); font-weight: 700; }
+  .refs { font-size: 8pt; color: #3d4b57; line-height: 1.4; }
+  .refs p { margin: 0 0 3px; }
   .page-break { break-before: page; }
-  code { font-family: "Liberation Mono", monospace; font-size: 8pt; background: var(--soft); padding: 0 3px; }
+  code { font-family: "Liberation Mono", monospace; font-size: 8.3pt; background: var(--blue-soft); padding: 0 3px; }
+  .note { font-size: 8.6pt; color: var(--muted); }
 </style>
 </head>
 <body>
 
+<div class="stripe"></div>
 <header class="cover">
-  <div class="members"><b>Group Members</b><br>225058410<br>225062496</div>
+  <div class="course">ITE3162 Interactive Web Design, Year 2, Semester 1 &nbsp;|&nbsp; Group project report</div>
   <h1>LandTrack: Smart Land Management System</h1>
-  <div class="sub">From land registration to land dispute and compensation tracking in Rwanda</div>
-  <div class="demo">Version 1 live demo (HTML/JS prototype): ndikubwimana-didier-gilbert.github.io/Smart_land_mngt_system. Version 2: Django application in this repository.</div>
+  <div class="sub">Land registration and compensation tracking for Rwanda</div>
+  <div class="meta">
+    <div><b>Group members</b><br>225058410<br>225062496</div>
+    <div><b>Version 1</b><br>HTML, CSS, JavaScript, JSON, AJAX<br>ndikubwimana-didier-gilbert.github.io/Smart_land_mngt_system</div>
+    <div><b>Version 2 (this report)</b><br>Django 5.2, SQLite, Bootstrap 5<br>github.com/Ndikubwimana-Didier-Gilbert/Land-Track</div>
+  </div>
 </header>
 
-<h2><span class="n">1</span>Introduction</h2>
-<p>LandTrack is a web system for managing land records. We first built it as a <b>land registration system</b> (HTML, CSS, JavaScript, JSON and AJAX). While studying how land is managed in Rwanda, we found a bigger and very current problem: when land is taken for public projects, <b>compensation is often late and affected families wait without clear answers</b>. Shared family ownership makes it hard to know who must be paid. This report checks the facts against dated sources, compares the existing systems, states exactly which gap we target, and describes <b>LandTrack version 2</b>, a working Django application that adds a <b>Land Dispute and Compensation Tracker</b> to the registration system.</p>
+<h2><span class="n">1</span>Problem Statement</h2>
+<div class="statement">
+  <b class="lead">In one sentence</b>
+  When the government takes land in Rwanda for a road, school, power line or water project, the law says the owners must be paid within 120 days. In practice many families wait months or years, and nobody can easily answer three simple questions: <b>who exactly must be paid, what is still missing, and how many days are left.</b>
+</div>
+<p>This process is called <b>expropriation in the public interest</b> and is governed by <b>Law N° 32/2015</b>. Every other stage of a parcel's life in Rwanda has a digital system: registration (LAIS), online applications (Irembo), building permits (Kubaka) and boundary disputes (LDMS). The compensation stage, between the valuation and the moment the money reaches each family member, has <b>no public evidence of a shared system</b>. Files are followed by hand, in paper registers kept by each project. The result is lost papers, unclear heirs, frozen payments and families who do not know why they are waiting.</p>
 
-<h2><span class="n">2</span>The Problem: What the Facts Show</h2>
+<h2><span class="n">2</span>Problem Description</h2>
+<h3>2.1 What the facts show</h3>
 <div class="stats">
-  <div class="stat"><b>~12 million</b>land plots in Rwanda. Most are under half a hectare and many have several family owners.<br><i>KT Press, May 2026</i></div>
-  <div class="stat"><b>1,000+</b>people may need to be traced and paid to clear just 2 hectares for a road or school.<br><i>KT Press, May 2026</i></div>
-  <div class="stat"><b>120 days</b>legal limit to pay after approval; if missed, expropriation is void unless both sides agree to continue and 5% is paid.<br><i>Law N° 32/2015, Art. 36–37</i></div>
-  <div class="stat"><b>250 of 661</b>written Ombudsman complaints in 2025/26 were about land. 64 more were about compensation.<br><i>The New Times, 22 Oct 2026</i></div>
+  <div class="stat"><b>42,401</b>unpaid expropriation files, worth over Rwf 15.8 billion.<br><i>Office of the Ombudsman, Oct 2024 [15]</i></div>
+  <div class="stat"><b>60%</b>of citizens say they lack information about expropriation.<br><i>Transparency International Rwanda, May 2024 [16]</i></div>
+  <div class="stat"><b>~49%</b>of the 11.9 million registered parcels are jointly owned (spouses, heirs, partners).<br><i>National Land Authority, June 2025 [3]</i></div>
+  <div class="stat"><b>250 of 661</b>written complaints to the Ombudsman in 2025/26 were about land; 64 more about compensation.<br><i>The New Times, Oct 2026 [2]</i></div>
 </div>
 <ul>
-  <li><b>Family disputes freeze payments.</b> The Ministry of Environment says that when hundreds of people claim the same small area, finding the rightful receiver is very difficult, and payment waits until the dispute is settled (KT Press, May 2026).</li>
-  <li><b>Delays have other causes too.</b> In 2020 the City of Kigali told Parliament's accounts committee that delays came from cash flow, because projects start before the budget is ready (The New Times, Sept 2020). A 2017 civil-society study found owners get incomplete information (KT Press, Mar 2021), and residents report lost documents (KT Press, May 2026; not independently verified).</li>
-  <li><b>Shared ownership is common.</b> About 49% of the 11.9 million registered parcels are jointly owned, for example by spouses or business partners (National Land Authority, via The New Times, June 2025).</li>
-  <li><b>Boundary errors and unregistered land add conflict.</b> Kayonza has about 27,000 and Kirehe about 14,000 land cases, most linked to inaccurate boundaries (The New Times, Feb 2026). About 13% of demarcated land (1.37 million parcels) is still provisionally in the state's name because owners did not register or are unknown (The New Times, Nov 2025).</li>
-  <li><b>Why co-owners disagree (our analysis).</b> Inherited land is often not clearly divided, some relatives are not on the title, and compensation money gives every relative a reason to claim a share.</li>
+  <li><b>Many people claim one small parcel.</b> Rwanda has about 12 million plots, most under half a hectare. Clearing just 2 hectares for a road or school can mean tracing and paying more than 1,000 people. The Ministry of Environment says that when hundreds of people claim the same area, finding the rightful receiver is very difficult, and payment waits until the dispute is settled [1].</li>
+  <li><b>Papers go missing.</b> Officials blame missing documents and unclear heirs for many of the unpaid files [15]. Residents report that papers they handed in were lost, and they had no receipt to prove it [1].</li>
+  <li><b>Owners do not get clear information.</b> A civil-society study found that owners receive incomplete information about the valuation and the process [9][16]. Some sign that they were "paid in full" after receiving only part of the money.</li>
+  <li><b>The 120-day limit is easy to lose track of.</b> If payment is not made within 120 days of approval, the expropriation becomes void unless both sides agree to continue and an extra 5% is paid (Art. 36–37). Nobody gets a warning before day 120.</li>
+  <li><b>Budget delays.</b> The City of Kigali told Parliament in 2020 that delays also came from cash flow, because projects start before the money is ready [8]. Software cannot fix this, but it can make overdue cases visible.</li>
+  <li><b>Boundary errors and unregistered land.</b> Kayonza has about 27,000 and Kirehe about 14,000 land cases, most linked to wrong boundaries [5]; Kigali, Bugesera, Nyagatare and Musanze are the main dispute hotspots [4]. About 1.37 million parcels are still provisionally in the State's name because owners never completed registration [7].</li>
 </ul>
 
-<h2><span class="n">3</span>How Land Registration Works Today</h2>
-<p>Between 2009 and 2013 Rwanda demarcated and registered more than 11 million parcels, using aerial photos and village committees. Each parcel has a <b>Unique Parcel Identifier (UPI)</b> that links its map boundary to its owner record in the registry (LAIS, the Land Administration Information System). A registration or transfer today follows these steps:</p>
-<div class="flow">
-  <div><b>1</b>Check parcel UPI and status</div><div><b>2</b>Prepare ID, agreement, UPI</div><div><b>3</b>Apply online on Irembo</div>
-  <div><b>4</b>Sign-off at the Sector land office</div><div><b>5</b>Recorded and approved in LAIS</div><div class="end"><b>6</b>E-title issued</div>
+<h3>2.2 A typical case, step by step</h3>
+<div class="story">
+  <b class="t">Example (based on the problems reported above).</b> A road is approved through a farm in Gasabo. The registered owner died years ago. His widow, three children and a buyer who paid for part of the land all say they are owed money. The valuer's report gives one total, but the family never sees how it was calculated. The widow hands in her marriage certificate; months later the office says it was never received. One son has no bank account, so his share cannot be sent, and the whole file waits. Day 120 passes. Nobody in the family knows whether the case is waiting for them, for the office, or for the budget.
 </div>
-<p>This process works well when ownership is clear. LandTrack focuses on what happens when <b>several people claim the same parcel</b> and payment cannot continue. Because every parcel in LandTrack stores its official <b>UPI</b>, its records use the same key as LAIS and could later be matched to it. <i>(Sources: references [10] and [11].)</i></p>
+<p>Each problem in this story can be checked by a computer: who the claimants are, which paper each one still owes, whether the shares add up to 100%, how many days are left, and where the money must go when someone has no bank account. That is what LandTrack does.</p>
 
-<h2><span class="n">4</span>Existing Systems: What They Do and the Gap</h2>
+<h3>2.3 Who is affected</h3>
 <table>
-  <tr><th style="width:15%">System</th><th style="width:47%">What it does and who it serves</th><th>Gap we target</th></tr>
-  <tr><td><b>LAIS</b><br>(land registry)</td><td>Run by the National Land Authority. Links each parcel's map to its owner by UPI; handles titles, transfers and caveats. Used by land offices, notaries and banks.</td><td>Expropriation appears only at the very end, as “Transfer by expropriation” (Form 18), once the expropriator confirms compensation was paid [14]. Claimants, papers, valuation, deadline and payments before that are not in it.</td></tr>
-  <tr><td><b>Irembo</b><br>(online portal)</td><td>Government portal for land applications: first registration, transfer by sale, succession or donation, subdivision, boundary correction. Serves individual applicants. LandTrack's registration form asks for the same papers Irembo lists for first registration.</td><td>Has no expropriation or compensation service: the State starts expropriation, so the owner has no application to track.</td></tr>
-  <tr><td><b>Kubaka, IFMIS</b><br>(permits, payments)</td><td>Kubaka checks zoning for building permits and is linked to LAIS and NIDA. IFMIS records each project's spending; MINECOFIN pays people who bring an ID, bank account, title and signed consent.</td><td>No public evidence that Kubaka flags land waiting for expropriation, or that IFMIS keeps a balance per claimant [17][18].</td></tr>
-  <tr><td><b>LDMS</b><br>(dispute system)</td><td>Run by the NLA. People file disputes about <b>land boundaries and the 2008–2013 registration</b> at district level (Law 27/2021, Art. 73) and can appeal to the NLA within 30 days. Launched June 2025 with online case tracking.</td><td>Its legal scope is boundary and registration disputes. Compensation for expropriation falls under a separate 2015 law.</td></tr>
-  <tr><td><b>Compensation process</b><br>(Law N° 32/2015 on expropriation)</td><td>Value plus 5% (Art. 28), paid within <b>120 days</b> of approval or void unless both sides agree and 5% is paid (Art. 36–37); Art. 38 says where money goes. Run by districts, the City of Kigali and project owners (RTDA, REG, WASAC).</td><td>No public evidence of a shared case system: each project keeps paper registers [18]. The Ombudsman counted <b>42,401 unpaid files worth over Rwf 15.8 bn</b> (Oct 2024) [15]; officials blame missing documents and unclear heirs, and 60% of citizens lack information on expropriation [16].</td></tr>
-  <tr class="ours"><td><b>LandTrack v2</b><br>(our project)</td><td>Django application: land registration plus compensation case tracking, with a real database and secure staff login.</td><td>One file per case: claimants, papers, hold reasons, legal clock, balances and receipts.</td></tr>
+  <tr><th style="width:22%">Who</th><th>What goes wrong for them today</th></tr>
+  <tr><td><b>Families who lose land</b></td><td>They wait without knowing why, cannot prove they handed in papers, and do not know their rights (5% allowance, 120 days, payment before moving).</td></tr>
+  <tr><td><b>District land officers</b></td><td>They follow hundreds of claimants on paper, cannot see which cases are near day 120, and must work out by hand which papers each person still owes.</td></tr>
+  <tr><td><b>Project owners</b> (RTDA, REG, WASAC)</td><td>Works are delayed while families are unpaid, and lapsed cases cost an extra 5%.</td></tr>
+  <tr><td><b>People registering land for the first time</b></td><td>They do not know which papers to bring, and cannot see what the officer has checked.</td></tr>
 </table>
-<p><b>The gap.</b> Every stage of a parcel's life has a system except expropriation. We say “no public evidence” because internal lists exist (the Ombudsman counts files). The idea is not new worldwide (India's Bhoomi Rashi portal); applying it to Law 32/2015 and Rwanda's documented failures is.</p>
+
+<h2><span class="n">3</span>Objectives</h2>
+<p><b>General objective.</b> Build a web application that lets a land office manage land registration and expropriation compensation cases in one place, and lets families follow their own case without seeing other people's private data.</p>
 <div class="two">
-  <div class="box"><h4>What we are really solving</h4><ul>
-    <li>Who exactly claims one parcel, and is each claim verified?</li>
-    <li>Which documents or bank details are still missing for each claimant?</li>
-    <li>What stage is the case at, and how many of the 120 days are left?</li>
-    <li>Which cases in a district are oldest or overdue?</li></ul></div>
-  <div class="box grey"><h4>What we are not solving</h4><ul>
-    <li>Budget delays. We only make overdue cases visible.</li>
-    <li>Valuation disagreements or court decisions.</li>
-    <li>Boundary errors. LDMS and the government's correction programme handle these.</li>
-    <li>Replacing LAIS, Irembo or LDMS. The UPI lets us connect to them later.</li></ul></div>
+  <div class="box blue"><h4>Specific objectives</h4><ol>
+    <li>List every claimant of a parcel, with their relationship, share and status.</li>
+    <li>Know exactly which papers each claimant still owes, based on the law.</li>
+    <li>Explain in plain words why a payment is on hold.</li>
+    <li>Count the 120 days and flag lapsed cases (Art. 36–37).</li>
+    <li>Record instalment payments and show the balance still owed.</li>
+    <li>Give printable receipts for papers and payments.</li>
+    <li>Let citizens apply for first registration with the papers Irembo lists.</li></ol></div>
+  <div class="box grey"><h4>Outside our scope</h4><ul>
+    <li>Budget shortages. We only make overdue cases visible.</li>
+    <li>Arguments about the valuation amount, or court decisions.</li>
+    <li>Boundary errors. LDMS and the national correction programme handle these.</li>
+    <li>Replacing LAIS, Irembo or LDMS. LandTrack stores the same UPI, so it could connect to them later.</li>
+    <li>Real money transfers. Officers record payments made through the treasury.</li></ul></div>
 </div>
-<p><b>Who uses it.</b> District land officers enter projects, cases, claimants and documents and update them as work happens. Citizens only <b>read</b>: they register land requests and check the progress of their case.</p>
 
-<h2><span class="n">5</span>Version 1 and What Version 2 Fixed</h2>
-<p>Version 1 had 11 pages in a public zone (Apply, Track, Home) and an admin zone (Dashboard, Owners, Locations, Parcels, Applications), built with only HTML, CSS and JavaScript. With no backend allowed, JSON files loaded with AJAX acted as the database. Version 2 rebuilds every v1 feature in Django and removes its three honest limits:</p>
+<h2><span class="n">4</span>How Land Registration and Expropriation Work Today</h2>
+<h3>4.1 Land registration</h3>
+<p>Between 2009 and 2013 Rwanda demarcated and registered more than 11 million parcels using aerial photos and village committees. Each parcel has a <b>Unique Parcel Identifier (UPI)</b>, for example <code>1/03/10/02/4521</code>, which links its map boundary to its owner record in LAIS [11]. A first registration today follows these steps on Irembo [10]:</p>
+<div class="flow">
+  <div><b>1</b>Get the parcel number confirmation sheet (UPI)</div>
+  <div><b>2</b>Get the ownership document from the cell land committee</div>
+  <div><b>3</b>Apply online with the national ID and papers</div>
+  <div><b>4</b>Sector land officer checks identity, papers and conflicts</div>
+  <div class="end"><b>5</b>Approved in LAIS, e-title issued</div>
+</div>
+<h3>4.2 Expropriation and compensation (Law N° 32/2015)</h3>
+<div class="flow">
+  <div><b>1</b>Project approved in the public interest</div>
+  <div><b>2</b>Certified valuer lists land, buildings, crops, trees</div>
+  <div><b>3</b>Valuation approved; owners have 7 days to object (Art. 31, 33)</div>
+  <div class="warn"><b>4</b>120-day clock: verify claimants and papers, then pay (Art. 36)</div>
+  <div class="end"><b>5</b>Paid before relocation; LAIS "Transfer by expropriation" (Art. 35)</div>
+</div>
+<p>Step 4 is where files get stuck, and it is the step that has no shared system. LAIS only records the result at step 5, after the payment has been confirmed [14].</p>
+
+<h2><span class="n">5</span>Existing Systems and the Gap</h2>
 <table>
-  <tr><th style="width:34%">Version 1 limit</th><th>How version 2 fixes it</th></tr>
-  <tr><td>New records disappeared on page refresh (a browser cannot write to JSON files).</td><td>All data is saved in a real database (SQLite through Django models and migrations).</td></tr>
-  <tr><td>Demo login checked in plain text (admin / admin123).</td><td>Django authentication with <b>hashed passwords</b>; only staff accounts can open staff pages.</td></tr>
-  <tr><td>Admin access was carried in the URL.</td><td>Access is controlled by a server-side login session. Every staff page checks it, and every form is protected against cross-site request forgery (CSRF).</td></tr>
+  <tr><th style="width:15%">System</th><th style="width:45%">What it does and who it serves</th><th>What it does not cover</th></tr>
+  <tr><td><b>LAIS</b><br>land registry</td><td>Run by the National Land Authority. Links each parcel's map to its owners by UPI; handles titles, transfers, mortgages and caveats. Used by land offices, notaries and banks.</td><td>Expropriation appears only at the end, as "Transfer by expropriation" (Form 18), once payment is confirmed [14]. Claimants, papers, valuation lines, the deadline and payments before that are not in it.</td></tr>
+  <tr><td><b>Irembo</b><br>online portal</td><td>Citizen applications: first registration, transfer by sale, succession or donation, subdivision, boundary correction. LandTrack's registration form asks for the same papers Irembo lists.</td><td>No expropriation service: the State starts expropriation, so the owner has no application to track.</td></tr>
+  <tr><td><b>Kubaka</b> and <b>IFMIS</b><br>permits and payments</td><td>Kubaka checks zoning for building permits. IFMIS records each project's spending; MINECOFIN pays people who bring an ID, bank account, title and signed consent.</td><td>No public evidence that Kubaka flags land waiting for expropriation, or that IFMIS keeps a balance per claimant [17][18].</td></tr>
+  <tr><td><b>LDMS</b><br>dispute system</td><td>Launched June 2025. People file disputes about boundaries and the 2008–2013 registration at district level, with online tracking and appeal to the NLA within 30 days [3][6].</td><td>Its legal scope is boundary and registration disputes; expropriation compensation falls under the 2015 law.</td></tr>
+  <tr><td><b>Project units</b><br>RTDA, REG, WASAC, districts</td><td>Each project keeps its own list of affected people and pays through the treasury [18].</td><td>Paper or spreadsheet registers per project; nothing shared, nothing families can check.</td></tr>
+  <tr class="ours"><td><b>LandTrack v2</b><br>our project</td><td>One file per compensation case: claimants, papers, valuation lines, hold reasons, legal clock, payments, receipts, and a public tracker. Plus first registration with officer checks.</td><td>Not connected to LAIS or IFMIS yet (see Current Limits).</td></tr>
+</table>
+<p><b>What makes LandTrack different.</b> The idea of tracking land-acquisition payments is not new worldwide (India's Bhoomi Rashi portal does it). What is new is applying it to Rwanda's Law 32/2015 and to the failures reported here: a paper checklist that changes with the claimant's relationship (Art. 26), a hold flag that explains itself, the 120-day clock with lapse and extension (Art. 36–37), and the legal destination of each payment when there is a dispute or no bank account (Art. 38). We write "no public evidence" because internal lists do exist; the Ombudsman could not count unpaid files otherwise.</p>
+
+<h2><span class="n">6</span>Our Solution: LandTrack Version 2</h2>
+<p>LandTrack v2 is a Django web application with two parts: a <b>public zone</b> for citizens (no login) and a <b>staff zone</b> for land officers (login required). Each feature answers one problem from Section 2:</p>
+<table>
+  <tr><th style="width:32%">Problem</th><th>Feature</th></tr>
+  <tr><td>Many people claim one parcel and nobody sees who they are.</td><td><b>Claimants per case.</b> Opening a case adds the parcel's registered owners automatically. Officers add spouses, children, heirs and buyers. Each claim is pending, verified or rejected, with a share %; a rejection needs a written reason that the claimant can read.</td></tr>
+  <tr><td>Nobody knows which papers are still missing.</td><td><b>Paper checklist by relationship.</b> Everyone needs an ID copy; a registered owner a land title; a married claimant or spouse a civil status certificate and proof of matrimonial regime (Art. 26); an heir a succession document; anyone else a proof of right. The list updates by itself when the relationship changes.</td></tr>
+  <tr><td>Payment is on hold and nobody explains why.</td><td><b>Hold flag.</b> The case lists every reason, for example "1 claim not verified; 4 documents missing; shares add up to 50%, not 100%". A case cannot move to <i>Ready for payment</i> while a reason remains.</td></tr>
+  <tr><td>Papers are lost and owners cannot prove they handed them in.</td><td><b>Scans and a papers receipt.</b> Each paper can have a PDF or photo, stored privately. The printable receipt shows the date, the officer and the scan's SHA-256 fingerprint, so any later change to the file is detected.</td></tr>
+  <tr><td>Owners cannot see how the amount was calculated, and some sign "paid in full" too early.</td><td><b>Itemised valuation and payment statement.</b> Land, buildings, crops and trees are listed line by line with the valuer's IRPV number, plus the 5% allowance (Art. 28). Each claimant has an assessed amount, total paid and balance; the statement is printed for signature.</td></tr>
+  <tr><td>The 120-day limit is missed.</td><td><b>Legal clock.</b> Days left from the approval date, a coloured ruler, and an automatic <i>Lapsed</i> state after day 120, unless an extension is recorded with its 5% payment (Art. 36–37).</td></tr>
+  <tr><td>Money is frozen by family disputes or missing accounts.</td><td><b>Where the money goes (Art. 38).</b> Own account, joint account, mortgage bank, blocked account, or the public treasury when there is a dispute or no account 30 days after asking.</td></tr>
+  <tr><td>Families wait without answers.</td><td><b>Public tracker, home page guide and staff dashboard.</b> Families see the stage, days left and hold reasons; with their own national ID they also see their own papers and balance. The dashboard lists cases with the most urgent first.</td></tr>
+  <tr><td>First registrations are approved without proof.</td><td><b>Registration with papers and officer checks.</b> The applicant attaches the papers Irembo lists. The officer must tick three checks (identity, papers, no conflict) before the <i>Approve</i> button works; possible duplicates are flagged.</td></tr>
 </table>
 
-<h2><span class="n">6</span>Our Solution: Dispute and Compensation Tracker (built)</h2>
-<table>
-  <tr><th style="width:34%">Problem found</th><th>Feature in LandTrack v2</th></tr>
-  <tr><td>Many people claim one parcel and nobody can see who they are.</td><td><b>Claimants per case.</b> Opening a case adds the parcel's registered owners automatically; officers add spouses, children and other heirs. Each claim is pending, verified or rejected, with a share %; a rejection needs a written reason, which the claimant sees.</td></tr>
-  <tr><td>Papers or bank details are missing or lost.</td><td><b>Document checklist.</b> The papers each claimant needs depend on their relationship (for example married owners and spouses need a civil status certificate and proof of matrimonial regime under Art. 26, an heir a succession document, and anyone else, such as a buyer, a proof of right). Each paper is missing or received, with the date it was received.</td></tr>
-  <tr><td>Payment is on hold and nobody explains why.</td><td><b>Automatic hold flag.</b> For example: "On hold: 3 claims not verified, 1 document missing". A case cannot be marked ready for payment while any reason remains, or marked paid until every verified claimant has received their full assessed amount.</td></tr>
-  <tr><td>Papers are lost, and owners cannot prove they handed them in.</td><td><b>Scans and a papers receipt.</b> Staff attach a PDF or photo of each paper, stored privately. A printable receipt lists each paper, its date, the officer and the scan's SHA-256 fingerprint, and shows "file changed" if a scan is altered.</td></tr>
-  <tr><td>Owners cannot see how their amount was worked out, and some sign "paid in full" after a partial payment.</td><td><b>Itemised valuation and payment statement.</b> Land, buildings, crops and trees are listed with the valuer's IRPV number. Each claimant sees assessed, paid and balance; the printable statement warns "Not paid in full".</td></tr>
-  <tr><td>The 120-day legal limit is hard to follow.</td><td><b>Legal clock (Art. 36–37).</b> Days left from the council or ministry approval; the case is marked <i>lapsed: null and void</i> when the 120 days pass unpaid, unless an extension is recorded with its 5% paid (at most one year). The 5% is calculated on fair compensation, including retraction cases, and the 120-day relocation period after payment is shown.</td></tr>
-  <tr><td>Money stays frozen by family disputes or missing bank accounts.</td><td><b>Where the money goes (Art. 38).</b> Each claimant's legal payment destination is shown: own account, joint account, mortgage bank, blocked account, or the public treasury (dispute, or no account within 30 days). The case no longer waits forever.</td></tr>
-  <tr><td>Owners wait without answers; officials follow cases by hand.</td><td><b>Public case tracker with timeline</b>; a <b>home page for families</b> with their rights, the papers to bring and what to do when payment is stuck; and a <b>staff dashboard</b> that lists open cases by district, overdue and most urgent first.</td></tr>
-</table>
-<div class="callout"><b>How we read the law.</b> Article numbers come from the English text of Law N° 32/2015 in the Official Gazette n° 35 of 31/08/2015; the Kinyarwanda text is authoritative and was not checked. The law does not tie Art. 36 (lapse) and Art. 37 (5% and extension) together cleanly; we model them as: the case lapses after 120 days unless both sides agree to continue, and the 5% is owed either way. A dispute never pauses the clock; Art. 38 sends the money to the public treasury instead.</div>
+<h2><span class="n">7</span>User Guide: How to Use LandTrack</h2>
+<p>This guide is written for someone who has never seen the application. The same steps are on the home page under <b>How to use LandTrack</b>. To run it on a computer: <code>python manage.py runserver</code>, then open <code>http://127.0.0.1:8000/</code>. Screenshots use sample records.</p>
+
+<figure class="mid"><img src="img/home-hero.png" alt="LandTrack home page with the case search box, the 120-day ruler and live statistics"><figcaption><b>Figure 1. Home page.</b> The question families ask ("Where is my land compensation?"), a case search box, the 120-day rule drawn as a ruler, and live numbers loaded with AJAX.</figcaption></figure>
+
+<h3>7.1 For families: check a compensation case</h3>
+<div class="guide-step"><div class="num">1</div><div><b>Find your case reference</b>, for example <code>CMP-2026-00001</code>. It is on the letter from your district land office.<span class="why">Why: the reference is the only thing needed to find a case, so nobody has to type names.</span></div></div>
+<div class="guide-step"><div class="num">2</div><div><b>Open <i>Track compensation</i></b>, type the reference and press <i>Check case</i>. You see the project, the stage, how many of the 120 days are left, and what is holding payment.<span class="why">Why: this answers "is the case waiting for me, the office or the budget?"</span></div></div>
+<div class="guide-step"><div class="num">3</div><div><b>Add your national ID</b> on the same page to see <i>your own</i> claim: status, share, the papers you still need to bring, what you were paid and what is still owed.<span class="why">Why: other people's names and IDs are never shown. Your ID only unlocks your own row.</span></div></div>
+<div class="guide-step"><div class="num">4</div><div><b>Bring any missing paper</b> to the land office and ask for the papers receipt. The page updates as soon as the officer records it.<span class="why">Why: the receipt, with its date and fingerprint, proves you handed the paper in.</span></div></div>
 
 <div class="figs">
-  <figure><img src="img/public-case.png" alt="Public case tracker showing a case 30 days overdue with hold reasons and a timeline"><figcaption>Figure 1 (sample records). Public case tracker: stage, 120-day ruler, hold reasons and timeline. No claimant names or IDs are shown.</figcaption></figure>
-  <figure><img src="img/staff-dashboard.png" alt="Staff dashboard listing open cases, overdue first"><figcaption>Figure 2 (sample records). Staff dashboard: open cases with overdue and most urgent first, and why each one is on hold.</figcaption></figure>
+  <figure class="half"><img src="img/track.png" alt="Public case tracker with stage, 18 days left, hold reasons and the claimant's own papers"><figcaption><b>Figure 2. Track compensation.</b> 18 days left, three hold reasons, and (after entering a national ID) the claimant's own missing papers.</figcaption></figure>
+  <figure class="half"><img src="img/home-guide.png" alt="Home page guide with steps for families and land officers"><figcaption><b>Figure 3. How to use LandTrack</b> on the home page: steps for families on the left, for land officers on the right.</figcaption></figure>
 </div>
 
-<h2><span class="n">7</span>Privacy: Who Can See What</h2>
-<p>Compensation cases involve family conflict and personal data (names, national ID numbers, relationships, bank accounts). We designed the pages to follow Rwanda's personal data protection law (Law N° 058/2021 [13]), so nobody sees more than they need:</p>
+<h3>7.2 For citizens: register land that has no title yet</h3>
+<div class="guide-step"><div class="num">1</div><div><b>Prepare your papers</b> as photos or PDFs: the parcel number confirmation sheet and the land ownership document from your cell land committee. If you are married, also your civil status certificate and a notarized spouse agreement.<span class="why">Why: these are the papers Irembo lists for first registration. Without them the officer has nothing to check.</span></div></div>
+<div class="guide-step"><div class="num">2</div><div><b>Open <i>Register land</i></b>, fill in your details, the sector, the UPI, size and land use, attach the papers and press <i>Send registration request</i>. Write down the reference you get (for example <code>APP-2026-00003</code>).<span class="why">Why: each file is checked to be a real PDF, JPG or PNG under 5 MB, so a broken or fake file is refused at once.</span></div></div>
+<div class="guide-step"><div class="num">3</div><div><b>Open <i>Track application</i></b> with your reference and national ID to see which papers were received, which checks the officer has done, and the decision. A rejection always comes with a reason.</div></div>
+
+<figure class="mid"><img src="img/apply.png" alt="Register land form with the list of papers to prepare"><figcaption><b>Figure 4. Register land.</b> The form on the left, and on the right the list of papers to prepare before starting.</figcaption></figure>
+
+<h3>7.3 For land officers: manage a compensation case</h3>
+<div class="guide-step staff"><div class="num">1</div><div><b>Sign in</b> with <i>Staff sign in</i> (top right), using the account your administrator created.<span class="why">Why: staff pages show names, IDs and bank accounts, so they are closed to everyone else.</span></div></div>
+<div class="guide-step staff"><div class="num">2</div><div><b>Start on the Dashboard.</b> Lapsed cases are at the top, then the ones with the fewest days left, each with its hold reasons. Filter by district if you work for one district.</div></div>
+<div class="guide-step staff"><div class="num">3</div><div><b>Open a case.</b> Add the project under <i>Projects</i>, then <i>Cases → Open a case</i> and choose the parcel. Its registered owners become the first claimants automatically.</div></div>
+<div class="guide-step staff"><div class="num">4</div><div><b>Enter the valuation</b> line by line, with the valuer's name and IRPV number, then the approval dates. The council or ministry approval date starts the 120-day clock.</div></div>
+<div class="guide-step staff"><div class="num">5</div><div><b>Add the other claimants</b> (spouse, children, heirs, buyers) with their shares. Each one gets their own paper list. Tick each paper as it arrives and attach its scan, then verify or reject the claim (with a reason).</div></div>
+<div class="guide-step staff"><div class="num">6</div><div><b>Read the yellow "On hold" box.</b> It lists exactly what is still missing. When it is empty, change the stage to <i>Ready for payment</i>.<span class="why">Why: the app refuses this step while any reason remains, so nobody is paid before the file is complete.</span></div></div>
+<div class="guide-step staff"><div class="num">7</div><div><b>Record each payment</b> (amount, date, bank reference) and print the payment statement for the claimant to sign. The case can be marked <i>Paid</i> only when nobody is owed anything.</div></div>
+
+<figure class="mid"><img src="img/dashboard.png" alt="Staff dashboard listing open cases with the most urgent first"><figcaption><b>Figure 5. Staff dashboard.</b> One lapsed case (red), one with 18 days left (yellow) and one ready to pay (green), each with the reason it is on hold.</figcaption></figure>
+
+<div class="figs">
+  <figure class="half"><img src="img/case-top.png" alt="Staff case page with the 120-day ruler, hold reasons, valuation lines and dates"><figcaption><b>Figure 6. A case page.</b> Stage, the 120-day ruler, the yellow hold box, the valuation lines with the 5% allowance, and the legal dates with the article each one comes from.</figcaption></figure>
+  <figure class="half"><img src="img/case-claimant.png" alt="One claimant with share, bank account, paper checklist and balance"><figcaption><b>Figure 7. One claimant.</b> Share, bank account, each paper as received or missing with its scan, then assessed, paid and balance, and where the money goes (Art. 38).</figcaption></figure>
+</div>
+
+<h3>7.4 For land officers: check a registration request</h3>
+<div class="guide-step staff"><div class="num">1</div><div><b>Open <i>Applications</i></b> and choose a request. Open each paper to read it. If the applicant brought a paper to the office, add it under <i>Add a paper the applicant brought</i>.</div></div>
+<div class="guide-step staff"><div class="num">2</div><div><b>Tick the three checks only after doing them:</b> identity checked against the original ID; papers match the applicant, the UPI and the land; no one else (or the State) claims the parcel. Your name and the time are saved.<span class="why">Why: the form alone cannot prove ownership, so the officer's checks are recorded, not assumed.</span></div></div>
+<div class="guide-step staff"><div class="num">3</div><div><b>Approve or reject.</b> <i>Approve and register parcel</i> stays disabled while anything is missing, and creates the owner, the parcel and a 100% ownership when it works. <i>Reject</i> needs a reason, which the applicant sees.</div></div>
+
+<div class="figs">
+  <figure class="half"><img src="img/receipt.png" alt="Printable compensation payment statement"><figcaption><b>Figure 8. Payment statement</b> for signature: valuation lines, every payment, the balance and "Paid in full" only when it is true.</figcaption></figure>
+  <figure class="half"><img src="img/app-detail.png" alt="Application detail with papers, officer checks and the blocked approve button"><figcaption><b>Figure 9. A registration request.</b> The papers with their fingerprints, the missing spouse agreement, the three officer checks, and the reasons <i>Approve</i> is still blocked.</figcaption></figure>
+</div>
+
+<h2><span class="n">8</span>Rules From the Law That the Application Enforces</h2>
+<p>Article numbers come from the English text of Law N° 32/2015, Official Gazette n° 35 of 31/08/2015 [12]. The Kinyarwanda text is the authoritative one and was not checked.</p>
+<table>
+  <tr><th style="width:13%">Article</th><th style="width:40%">What the law says</th><th>What LandTrack does</th></tr>
+  <tr><td>Art. 26</td><td>Spouses married under community of property both have a right to the compensation.</td><td>Married claimants and spouses must bring a civil status certificate and proof of matrimonial regime.</td></tr>
+  <tr><td>Art. 27, 28</td><td>Fair compensation is the value of the land and what is on it, plus 5% for disturbance.</td><td>Valuation lines add up to the land value; the 5% and the total are calculated automatically.</td></tr>
+  <tr><td>Art. 31, 33</td><td>The valuation report is approved; owners have 7 days to object.</td><td>The report approval date is stored and shown with the 7-day window.</td></tr>
+  <tr><td>Art. 35</td><td>Owners are paid before they leave, then have 120 days to relocate.</td><td>Flags a case in red if works started before full payment, and shows the relocation deadline 120 days after the last payment.</td></tr>
+  <tr><td>Art. 36</td><td>Payment within 120 days of approval, or the expropriation is void.</td><td>Days-left counter and ruler; the case shows <i>Lapsed</i> and payments are refused after day 120.</td></tr>
+  <tr><td>Art. 37</td><td>Both sides may agree to continue, with 5% paid; 5% (or 10%) if the project is withdrawn.</td><td>Extension dates and the 5% payment unlock the case for at most one more year; retraction amounts are calculated.</td></tr>
+  <tr><td>Art. 38</td><td>Where the money goes: own, joint or mortgage account, blocked account, or the public treasury.</td><td>Each claimant's payment destination is worked out and printed on the statement.</td></tr>
+</table>
+<div class="callout"><b>How we read Articles 36 and 37.</b> The law does not tie them together cleanly. We model them like this: the case lapses after 120 days unless both sides agree to continue, and the 5% is owed either way. A family dispute never pauses the clock; Art. 38 sends the money to the public treasury instead. These amounts guide officers; they are not legal advice.</div>
+
+<h2><span class="n">9</span>Privacy: Who Can See What</h2>
+<p>Compensation cases involve family conflict and personal data (names, national ID numbers, relationships, bank accounts). The pages follow Rwanda's personal data protection law, Law N° 058/2021 [13]: nobody sees more than they need.</p>
 <table>
   <tr><th style="width:22%">Who</th><th>What they can see</th></tr>
-  <tr><td>Any member of the public</td><td>With a case reference: project, district, stage, days left, the <i>number</i> of unverified claims and missing papers, and the dates of actions. <b>No names, IDs, relationships or bank details.</b></td></tr>
-  <tr><td>A claimant</td><td>The above, plus <b>only their own</b> claim status, share and paper checklist, after entering their own national ID. A wrong ID gets a general message, so it does not reveal who is a claimant.</td></tr>
-  <tr><td>Land office staff (login)</td><td>Everything needed to manage the case, including who did each action on the timeline.</td></tr>
+  <tr><td>Anyone with a case reference</td><td>Project, district, stage, days left, the <i>number</i> of unverified claims and missing papers, and the timeline dates. <b>No names, IDs, relationships or bank details.</b></td></tr>
+  <tr><td>A claimant</td><td>The above, plus <b>only their own</b> claim, share, papers and balance, after typing their own national ID. A wrong ID gets a general message, so it does not reveal who is a claimant.</td></tr>
+  <tr><td>Land office staff</td><td>Everything needed to manage the case, including who did each action.</td></tr>
+  <tr><td>Uploaded scans</td><td>Stored outside the public web folder (<code>private_media/</code>). Only a signed-in staff member can open them, through a view that checks the login first.</td></tr>
 </table>
 
-<h2><span class="n">8</span>System Architecture</h2>
+<h2><span class="n">10</span>System Design and Technologies</h2>
+<p>LandTrack follows Django's <b>Model–View–Template</b> pattern, the same structure as the course's sample project. A request travels like this:</p>
 <div class="arch">
-  <div>
-    <div class="layer"><b>Users</b>Citizens (public pages) and land office staff (login)</div>
-    <div class="down">▼</div>
-    <div class="layer old"><b>Version 1 (finished)</b>HTML/CSS/JS pages, JSON files loaded with AJAX. Data lost on refresh.</div>
-  </div>
-  <div>
-    <div class="layer new"><b>Version 2: Django (built)</b>URLs → views → templates (Bootstrap 5). Forms check input; Django auth checks staff login.</div>
-    <div class="down">▼</div>
-    <div class="layer new"><b>Models → SQLite database</b>Owners, parcels, applications, projects, cases, valuations, claims, documents, payments, events</div>
-    <div class="down">▲</div>
-    <div class="layer"><b>AJAX kept</b>The home page loads live statistics (open, on hold, overdue, RWF paid) from a JSON endpoint (<code>/api/stats/</code>) with <code>fetch()</code>.</div>
-  </div>
+  <div><b>1. URL</b><code>urls.py</code> matches the address, for example <code>/staff/cases/&lt;reference&gt;/</code></div>
+  <div><b>2. View</b>A Python function checks the login, reads or saves data with forms</div>
+  <div><b>3. Model</b>Python classes; Django turns them into SQL tables and queries</div>
+  <div><b>4. Template</b>HTML with <code>{% %}</code> tags fills in the data and is sent back</div>
 </div>
-<p class="note">Version 2 pages are server-rendered Django templates, not the v1 pages. We chose this over a REST API with JavaScript pages because it is what the course teaches, needs about half the code, and gives secure login out of the box.</p>
-
-<h2><span class="n">9</span>Data Model</h2>
-<p>Two Django apps. <b>registry</b> keeps the v1 data; <b>cases</b> adds the tracker. The model uses all three relationship types from the course:</p>
 <table>
-  <tr><th style="width:17%">Table</th><th style="width:50%">Main fields</th><th>Relationship and purpose</th></tr>
-  <tr><td>location</td><td>district (one of 30), sector</td><td>One location has many parcels.</td></tr>
+  <tr><th style="width:25%">Technology</th><th>Where and why we used it</th></tr>
+  <tr><td>Django 5.2, Python 3.12</td><td>Back end: models, function-based views, ModelForms with <code>clean()</code> validation, built-in login, messages and the admin site.</td></tr>
+  <tr><td>SQLite</td><td>The database, created through migrations. All 30 districts and 416 sectors are preloaded by a data migration.</td></tr>
+  <tr><td>HTML templates, Bootstrap 5.3</td><td>Front end. A shared <code>base.html</code> with blocks, includes for repeated parts, and our own CSS in the Rwanda flag colours.</td></tr>
+  <tr><td>JavaScript, AJAX</td><td>The home page loads its live statistics from <code>/api/stats/</code> with <code>fetch()</code>, as in version 1.</td></tr>
+  <tr><td>Security</td><td>Hashed passwords, <code>@staff_required</code> on every staff view, CSRF tokens on every form, file type and size checks on uploads, SHA-256 fingerprints.</td></tr>
+  <tr><td>Django test framework</td><td>108 automated tests (Section 12).</td></tr>
+</table>
+
+<h2><span class="n">11</span>Data Model</h2>
+<p>Two Django apps. <b>registry</b> holds land, owners and registration requests; <b>cases</b> holds compensation. The model uses all three relationship types taught in the course:</p>
+<div class="two">
+  <div class="box blue"><h4>One-to-one</h4>Each <b>Case</b> has exactly one <b>ValuationReport</b> (like User and Profile in the class project). Code: <code>case.valuation_report</code>.</div>
+  <div class="box"><h4>Many-to-many</h4><b>Parcel</b> and <b>Owner</b>, through <b>Ownership</b>, which also stores each owner's share %. Code: <code>parcel.owners.all()</code>.</div>
+</div>
+<p><b>One-to-many</b> links: Location → Parcels, Project → Cases, Case → Claims, Case → Events, Claim → Documents, Claim → Payments, ValuationReport → Items, Application → ApplicationDocuments.</p>
+<table>
+  <tr><th style="width:18%">Table</th><th style="width:48%">Main fields</th><th>Purpose</th></tr>
+  <tr><td>location</td><td>district (one of 30), sector</td><td>The 416 sectors of Rwanda.</td></tr>
   <tr><td>owner</td><td>national_id (16 digits, unique), full_name, phone</td><td>A registered land owner.</td></tr>
-  <tr><td>parcel</td><td><b>upi</b> (unique), location, size_sqm, land_use</td><td><b>Many-to-many</b> with owner, through ownership.</td></tr>
-  <tr><td>ownership</td><td>parcel, owner, share_percent (must total 100%)</td><td>Joint ownership with shares.</td></tr>
-  <tr><td>application</td><td>reference, applicant details, status, processed_by, parcel</td><td>Approval creates the owner, the parcel and a 100% ownership.</td></tr>
-  <tr><td>project</td><td>name, project_owner (e.g. REG), district, purpose</td><td><b>One-to-many</b>: one road or school affects many parcels.</td></tr>
-  <tr><td>case</td><td>reference, project, parcel, valuation, both approval dates, stage, extension dates, Art. 38 arrangements</td><td>One case per parcel per project; runs the legal clock.</td></tr>
-  <tr><td>claim</td><td>case, name, national_id, relationship, share_percent, is_married, bank_account, status, rejection_reason</td><td><b>One-to-many</b>: one case has many claimants.</td></tr>
-  <tr><td>valuation_report</td><td>case, valuer_name, valuer_irpv_number, price_edition, report_date</td><td><b>One-to-one</b> with case: each case has one valuation report.</td></tr>
-  <tr><td>valuation_item</td><td>report, category (land, building, crops, trees, other), description, amount</td><td>One-to-many; the lines add up to the case valuation.</td></tr>
-  <tr><td>claim_document</td><td>claim, doc_type, status, received_on, received_by, scan, scan_sha256</td><td>Replaces the planned <code>documents_ok</code> yes/no field, so each paper has a date.</td></tr>
-  <tr><td>payment</td><td>claim, destination (Art. 38), amount, paid_on, reference</td><td>One-to-many: a claimant can be paid in instalments, so the balance owed is always known.</td></tr>
-  <tr><td>case_event</td><td>case, action, note, done_by (staff user), date</td><td>Timeline, written automatically by every action.</td></tr>
+  <tr><td>parcel</td><td><b>upi</b> (unique), location, size_sqm, land_use</td><td>A piece of land, keyed by the same UPI as LAIS.</td></tr>
+  <tr><td>ownership</td><td>parcel, owner, share_percent (total must be 100%)</td><td>Joint ownership with shares.</td></tr>
+  <tr><td>application</td><td>reference, applicant, location, upi, is_married, status, the three checks, checked_by, rejection_reason</td><td>A first-registration request. Approval creates the owner, parcel and ownership.</td></tr>
+  <tr><td>application_document</td><td>application, doc_type, scan, scan_sha256, uploaded_by</td><td>One paper per type per application.</td></tr>
+  <tr><td>project</td><td>name, project_owner (e.g. REG), district, purpose</td><td>One road or school affects many parcels.</td></tr>
+  <tr><td>case</td><td>reference, project, parcel, valuation, approval dates, stage, extension dates, Art. 38 arrangements</td><td>One case per parcel per project; runs the legal clock.</td></tr>
+  <tr><td>valuation_report / item</td><td>valuer_name, IRPV number, price edition; category, description, amount</td><td>The itemised valuation.</td></tr>
+  <tr><td>claim</td><td>case, full_name, national_id, relationship, share_percent, is_married, bank_account, status, rejection_reason</td><td>One person with a right to part of the money.</td></tr>
+  <tr><td>claim_document</td><td>claim, doc_type, status, received_on, received_by, scan, scan_sha256</td><td>Each required paper, with its date and scan.</td></tr>
+  <tr><td>payment</td><td>claim, destination, amount, paid_on, reference</td><td>Instalments, so the balance is always known.</td></tr>
+  <tr><td>case_event</td><td>case, action, note, done_by, created_at</td><td>The timeline, written automatically by each action.</td></tr>
 </table>
 
-<h2><span class="n">10</span>Development Plan</h2>
+<h2><span class="n">12</span>Testing</h2>
+<p>We wrote <b>108 automated tests</b> with Django's test framework. They run on a temporary database and temporary file folder with <code>python manage.py test</code>, and all pass.</p>
 <table>
-  <tr><th style="width:8%">Phase</th><th>Work</th><th style="width:12%">Status</th></tr>
-  <tr><td>1</td><td>LandTrack v1: registration, status tracking, admin review (11 pages, HTML/JS, deployed).</td><td class="done">Done</td></tr>
-  <tr><td>2</td><td>LandTrack v2 in Django: real database, secure login, claims, cases, document checklist, hold flag, 120-day clock, timeline, dashboard, document scans, Law 32/2015 rules (Art. 26, 28, 35–38), itemised valuation, payment balances and printable receipts, all 416 sectors of Rwanda preloaded, and 108 automated tests.</td><td class="done">Done</td></tr>
-  <tr><td>3</td><td>Deploy v2 online; SMS notifications to claimants when their case changes; a read-only API so other systems could look up a case by UPI.</td><td class="next">Next</td></tr>
+  <tr><th style="width:38%">Test file</th><th style="width:8%">Tests</th><th>What they prove</th></tr>
+  <tr><td><code>cases/tests/test_models.py</code></td><td>29</td><td>5% allowance, 120-day clock, lapse and extension, hold reasons, paper lists per relationship, Art. 38 destinations, stage rules.</td></tr>
+  <tr><td><code>cases/tests/test_views.py</code></td><td>18</td><td>Staff pages need a login; the public tracker hides names and IDs; payments are refused when a rule fails.</td></tr>
+  <tr><td><code>cases/tests/test_valuation_receipts.py</code></td><td>15</td><td>Valuation lines add up; statements and papers receipts show the right totals and balances.</td></tr>
+  <tr><td><code>cases/tests/test_scans.py</code></td><td>12</td><td>Only real PDF, JPG and PNG files are accepted; fingerprints detect a changed file; scans are private.</td></tr>
+  <tr><td><code>cases/tests/test_claim_decisions.py</code></td><td>6</td><td>Rejections need a reason; unticking "married" removes the marriage papers.</td></tr>
+  <tr><td><code>registry/tests/test_registry.py</code></td><td>15</td><td>Home page, statistics endpoint, owners, parcels, shares and registration.</td></tr>
+  <tr><td><code>registry/tests/test_application_papers.py</code></td><td>13</td><td>Required papers, officer checks, blocked approval and duplicate warnings.</td></tr>
 </table>
 
-<h2><span class="n">11</span>Current Limits</h2>
+<h2><span class="n">13</span>From Version 1 to Version 2</h2>
+<p>Version 1 had 11 pages (public: Home, Apply, Track; admin: Dashboard, Owners, Locations, Parcels, Applications), built only with HTML, CSS and JavaScript, with JSON files loaded through AJAX acting as the database. Version 2 rebuilds every v1 feature in Django and fixes its limits:</p>
+<table>
+  <tr><th style="width:36%">Version 1 limit</th><th>Version 2</th></tr>
+  <tr><td>New records disappeared on page refresh.</td><td>All data is saved in a real database through Django models and migrations.</td></tr>
+  <tr><td>Login checked in plain text (admin / admin123).</td><td>Django authentication with hashed passwords; only staff accounts open staff pages.</td></tr>
+  <tr><td>Admin access was carried in the URL.</td><td>A server-side login session is checked by every staff view; every form has a CSRF token.</td></tr>
+  <tr><td>Registration only, no proof required.</td><td>Registration with papers and officer checks, plus the whole compensation tracker.</td></tr>
+</table>
+
+<h2><span class="n">14</span>Development Plan and Current Limits</h2>
+<table>
+  <tr><th style="width:8%">Phase</th><th>Work</th><th style="width:11%">Status</th></tr>
+  <tr><td>1</td><td>LandTrack v1: registration, tracking and admin review (HTML/JS, deployed on GitHub Pages).</td><td class="done">Done</td></tr>
+  <tr><td>2</td><td>LandTrack v2 in Django: database, login, registration with papers and checks, compensation cases, claimants, paper checklists, hold flag, 120-day clock, valuation, payments, receipts, public tracker, home page guide, 108 tests.</td><td class="done">Done</td></tr>
+  <tr><td>3</td><td>Deploy online; SMS to claimants when their case changes; a read-only API so LAIS or IFMIS could look up a case by UPI.</td><td class="next">Next</td></tr>
+</table>
 <ul>
-  <li>It is not connected to LAIS, Irembo or LDMS; UPIs and owners are entered by hand. The UPI field makes a later link possible.</li>
-  <li>Version 2 runs on a local server for the demonstration; it is not deployed online yet.</li>
-  <li>The 5% amounts and payment destinations follow our reading of the law; they guide officers but are not legal advice.</li>
-  <li>Only locations are preloaded (30 districts, 416 sectors, from the 2022 census divisions). All other records are entered by staff, so the system starts empty.</li>
+  <li><b>Not connected</b> to LAIS, Irembo, LDMS or IFMIS. UPIs and owners are typed by staff; the UPI field makes a later link possible.</li>
+  <li><b>Runs locally</b> for the demonstration; not deployed online yet.</li>
+  <li><b>Legal reading.</b> The 5% amounts and payment destinations follow our reading of the English text of the law.</li>
+  <li><b>Starts empty.</b> Only the 416 sectors are preloaded (2022 census divisions); all other records are entered by staff.</li>
 </ul>
 
-<h2><span class="n">12</span>Summary of Contributions</h2>
-<ul>
-  <li><b>Facts re-checked.</b> Every figure was checked against its original article in November 2026, and every legal rule cites its article of Law N° 32/2015, read from the Official Gazette.</li>
-  <li><b>Working software.</b> A Django application with a real database, secure login and automated tests, not just an idea.</li>
-    <li><b>Honest about existing systems.</b> We state what LAIS, Irembo and LDMS do and target one narrow gap.</li>
-  <li><b>Privacy by design.</b> The public tracker never exposes other family members' personal data.</li>
-</ul>
-<p><b>Conclusion.</b> With claimants per case, a paper checklist, a hold flag that explains itself, a 120-day clock, balances and receipts, LandTrack helps citizens see why a payment is on hold and helps officers settle shared-land cases faster and more fairly.</p>
+<h2><span class="n">15</span>Conclusion</h2>
+<p>Rwanda has a digital system for every stage of a parcel's life except the one where families most often lose time and money: compensation after expropriation. LandTrack fills that gap for one land office. It lists every claimant, knows which papers each one owes, explains why a payment is on hold, counts the 120 days the law allows, shows where the money must go, and gives families receipts and a page where they can follow their own case. It also makes first registration safer by asking for the papers Irembo lists and recording the officer's checks. Every figure in this report comes from a dated source, and every legal rule cites its article.</p>
 
-<p class="refs"><b>References.</b> [1] KT Press, "The Cost of Progress: Rwanda's Struggle with Land Compensation", 4 May 2026. [2] The New Times, "Land disputes top Ombudsman complaints as total cases rise 34.8%", 22 Oct 2026. [3] allAfrica / The New Times, "How New System Could Help to Address Land Disputes", 23 Jun 2025 (allafrica.com/stories/202506230414.html). [4] allAfrica / The New Times, "Kigali, Bugesera, Nyagatare, and Musanze Top List of Land Dispute Hotspots", Apr 2025 (allafrica.com/stories/202504220036.html). [5] allAfrica / The New Times, "Land Disputes Ease As Govt Fixes Boundary Errors", 18 Feb 2026 (allafrica.com/stories/202602180018.html). [6] National Land Authority, "Land Dispute Resolution", lands.rw. [7] allAfrica / The New Times, "Eastern Province to Begin Exercise to Address Unregistered Land, Demarcation Errors", Nov 2025 (allafrica.com/stories/202511030170.html). [8] The New Times, "PAC warns City of Kigali against expropriation before compensation", 25 Sep 2020. [9] KT Press, "Senate to Summon PM over Discrepancies in Compensation Procedures", Mar 2021. [10] The New Times, "Three more land services now accessible online in Rwanda", 20 Feb 2025; IremboGov Support, "How to apply for first land registration". [11] Africa-Press, "Electronic land title: What is the process of getting one"; FAO, "Rwanda Land Presentation", TAMP Kagera workshop, Aug 2011 (aerial images and UPI); UK Government research output, "Sustaining the success of the systematic land tenure registration in Rwanda" (village committees). [12] Republic of Rwanda, Law N° 32/2015 of 11/06/2015 relating to expropriation in the public interest, Official Gazette n° 35 of 31/08/2015 (minijust.gov.rw). [13] Republic of Rwanda, Law N° 058/2021 of 13/10/2021 relating to the protection of personal data and privacy, Official Gazette. [14] National Land Authority, Client Charter, Oct 2023 (lands.rw). [15] The New Times, "Ombudsman says over Rwf15bn owed to expropriated people", Oct 2024. [16] The New Times, "Civil society stresses importance of enhancing transparency in expropriation compensation", 30 May 2024 (TI-Rwanda study). [17] The New Times, "Rwanda's digital permit reform gains ground with Kubaka", 2025. [18] RBC/WASAC, Resettlement Policy Framework, Apr 2024 (rbc.gov.rw); World Bank, Aide-memoire P180228 (RTDA), Jun 2024.</p>
+<h2><span class="n">16</span>References</h2>
+<div class="refs">
+<p>[1] KT Press, "The Cost of Progress: Rwanda's Struggle with Land Compensation", 4 May 2026.</p>
+<p>[2] The New Times, "Land disputes top Ombudsman complaints as total cases rise 34.8%", 22 Oct 2026.</p>
+<p>[3] allAfrica / The New Times, "How New System Could Help to Address Land Disputes", 23 Jun 2025 (allafrica.com/stories/202506230414.html).</p>
+<p>[4] allAfrica / The New Times, "Kigali, Bugesera, Nyagatare, and Musanze Top List of Land Dispute Hotspots", Apr 2025 (allafrica.com/stories/202504220036.html).</p>
+<p>[5] allAfrica / The New Times, "Land Disputes Ease As Govt Fixes Boundary Errors", 18 Feb 2026 (allafrica.com/stories/202602180018.html).</p>
+<p>[6] National Land Authority, "Land Dispute Resolution", lands.rw.</p>
+<p>[7] allAfrica / The New Times, "Eastern Province to Begin Exercise to Address Unregistered Land, Demarcation Errors", Nov 2025 (allafrica.com/stories/202511030170.html).</p>
+<p>[8] The New Times, "PAC warns City of Kigali against expropriation before compensation", 25 Sep 2020.</p>
+<p>[9] KT Press, "Senate to Summon PM over Discrepancies in Compensation Procedures", Mar 2021.</p>
+<p>[10] The New Times, "Three more land services now accessible online in Rwanda", 20 Feb 2025; IremboGov Support, "How to apply for first land registration".</p>
+<p>[11] Africa-Press, "Electronic land title: What is the process of getting one"; FAO, "Rwanda Land Presentation", TAMP Kagera workshop, Aug 2011; UK Government research output, "Sustaining the success of the systematic land tenure registration in Rwanda".</p>
+<p>[12] Republic of Rwanda, Law N° 32/2015 of 11/06/2015 relating to expropriation in the public interest, Official Gazette n° 35 of 31/08/2015 (minijust.gov.rw).</p>
+<p>[13] Republic of Rwanda, Law N° 058/2021 of 13/10/2021 relating to the protection of personal data and privacy, Official Gazette.</p>
+<p>[14] National Land Authority, Client Charter, Oct 2023 (lands.rw).</p>
+<p>[15] The New Times, "Ombudsman says over Rwf15bn owed to expropriated people", Oct 2024.</p>
+<p>[16] The New Times, "Civil society stresses importance of enhancing transparency in expropriation compensation", 30 May 2024 (TI-Rwanda study).</p>
+<p>[17] The New Times, "Rwanda's digital permit reform gains ground with Kubaka", 2025.</p>
+<p>[18] RBC/WASAC, Resettlement Policy Framework, Apr 2024 (rbc.gov.rw); World Bank, Aide-memoire P180228 (RTDA), Jun 2024.</p>
+</div>
 
 </body>
 </html>
