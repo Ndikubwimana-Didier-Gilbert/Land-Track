@@ -1,23 +1,56 @@
-from django.test import TestCase
+import shutil
+import tempfile
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from cases.tests.helpers import make_case, make_parcel, make_staff
 from registry.models import Application, Location, Owner, Ownership, Parcel
 
 
+TEMP_MEDIA = tempfile.mkdtemp()
+
+
+def pdf(name="paper.pdf", body=b"%PDF-1.4 test"):
+    return SimpleUploadedFile(name, body, content_type="application/pdf")
+
+
 def application_data(location, **overrides):
     data = {"full_name": "Uwase Aline", "national_id": "1199080000000123", "phone": "0788000000",
-            "location": location.pk, "size_sqm": 600, "land_use": "residential"}
+            "location": location.pk, "upi": "1/02/03/04/5678", "size_sqm": 600,
+            "land_use": "residential"}
     data.update(overrides)
     return data
 
 
-class PublicApplicationTests(TestCase):
+def ready_application(location, **kw):
+    """A submitted application with its papers attached and every officer check done."""
+    from registry.models import ApplicationDocument
+    fields = {**application_data(location), "location": location,
+              "identity_checked": True, "papers_checked": True, "no_conflict_checked": True, **kw}
+    app = Application.objects.create(**fields)
+    for doc_type in app.required_documents():
+        ApplicationDocument.objects.create(application=app, doc_type=doc_type, scan=pdf(),
+                                           scan_sha256="0" * 64)
+    return app
+
+
+class TempMediaMixin:
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(TEMP_MEDIA, ignore_errors=True)
+
+
+@override_settings(MEDIA_ROOT=TEMP_MEDIA)
+class PublicApplicationTests(TempMediaMixin, TestCase):
     def setUp(self):
         self.location = Location.objects.get(district="Gasabo", sector="Kimironko")
 
     def test_apply_creates_application_with_reference(self):
-        response = self.client.post(reverse("registry:apply"), application_data(self.location))
+        response = self.client.post(reverse("registry:apply"), {
+            **application_data(self.location), "confirmation": pdf(), "cell_committee": pdf()})
         app = Application.objects.get()
         self.assertRegex(app.reference, r"^APP-\d{4}-\d{5}$")
         self.assertContains(response, app.reference)
@@ -64,14 +97,15 @@ class PublicApplicationTests(TestCase):
         self.assertEqual(self.client.get(reverse("registry:api_stats")).json()["open_cases"], 0)
 
 
-class StaffRegistryTests(TestCase):
+@override_settings(MEDIA_ROOT=TEMP_MEDIA)
+class StaffRegistryTests(TempMediaMixin, TestCase):
     def setUp(self):
         self.user = make_staff()
         self.client.login(username="officer", password="pw-12345!")
         self.location = Location.objects.get(district="Gasabo", sector="Kimironko")
 
     def make_application(self, **kw):
-        return Application.objects.create(**{**application_data(self.location), "location": self.location, **kw})
+        return ready_application(self.location, **kw)
 
     def test_approve_creates_owner_parcel_and_full_ownership(self):
         app = self.make_application()
