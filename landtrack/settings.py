@@ -126,6 +126,7 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Uploaded document scans. Deliberately NOT served as public media: only the staff-only
 # view cases:document_scan can send them, after checking the login.
