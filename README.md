@@ -64,7 +64,7 @@ python manage.py runserver
 ```
 
 Open http://127.0.0.1:8000/ and click **Staff sign in** (top right):
-
+**We even hosted our django app on pythonanywhere Plaform** https://ndgilbert.pythonanywhere.com/
 | Username | Password |
 |---|---|
 | `admin` | `LandTrack@2026` |
