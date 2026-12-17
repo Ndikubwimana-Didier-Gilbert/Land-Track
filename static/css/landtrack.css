@@ -1,30 +1,34 @@
-/* LandTrack palette: matches the project report (navy + green). */
+/* LandTrack colours come from the flag of Rwanda: sky blue, sun yellow and green.
+   The darker blue is the flag blue made darker so text on white stays easy to read. */
 :root {
-  --lt-navy: #15304a;
-  --lt-navy-2: #1e4366;
-  --lt-green: #1f7a5c;
-  --lt-green-soft: #e3f1ec;
-  --lt-amber: #b7791f;
-  --lt-red: #a8322a;
-  --lt-paper: #f5f8fa;
-  --lt-line: #d6dee5;
-  --lt-ink: #1b2733;
+  --lt-blue: #00a1de;        /* flag sky blue: stripes, bars, highlights */
+  --lt-blue-dark: #00658b;   /* headings, links, active items */
+  --lt-blue-soft: #e6f6fc;   /* light background for the top of the home page */
+  --lt-yellow: #fad201;      /* flag sun yellow: warnings, "last 30 days" */
+  --lt-yellow-soft: #fff8d1;
+  --lt-yellow-text: #7a5f00; /* yellow is too light for text, so warning numbers use this */
+  --lt-green: #20603d;       /* flag green: buttons, "done", "paid" */
+  --lt-green-soft: #e4efe8;
+  --lt-red: #a8322a;         /* overdue / lapsed */
+  --lt-paper: #f7f9fa;
+  --lt-line: #d5dde2;
+  --lt-ink: #1c2a33;
 
   --bs-body-font-family: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
   --bs-body-color: var(--lt-ink);
   --bs-body-bg: var(--lt-paper);
-  --bs-link-color-rgb: 31, 122, 92;
-  --bs-link-hover-color-rgb: 21, 48, 74;
-  --bs-success-rgb: 31, 122, 92;
-  --bs-warning-rgb: 183, 121, 31;
+  --bs-link-color-rgb: 0, 101, 139;
+  --bs-link-hover-color-rgb: 32, 96, 61;
+  --bs-success-rgb: 32, 96, 61;
+  --bs-warning-rgb: 250, 210, 1;
   --bs-danger-rgb: 168, 50, 42;
-  --bs-info-rgb: 30, 67, 102;
+  --bs-info-rgb: 0, 101, 139;
   --bs-border-radius: .4rem;
 }
 
 body { display: flex; flex-direction: column; min-height: 100vh; font-size: 1.0625rem; line-height: 1.55; }
 main { flex: 1; }
-h1, h2, h3, .h1, .h2, .h3 { color: var(--lt-navy); font-weight: 700; letter-spacing: -.01em; }
+h1, h2, h3, .h1, .h2, .h3 { color: var(--lt-blue-dark); font-weight: 700; letter-spacing: -.01em; }
 h1 { font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem); line-height: 1.15; }
 h2 { font-size: 1.4rem; }
 h3 { font-size: 1.15rem; }
@@ -32,62 +36,76 @@ h3 { font-size: 1.15rem; }
 .num { font-variant-numeric: tabular-nums; }
 
 .skip-link { position: absolute; left: 1rem; top: .5rem; z-index: 1000; background: #fff; padding: .5rem 1rem; }
-:focus-visible { outline: 3px solid var(--lt-amber); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--lt-blue); outline-offset: 2px; }
 
 /* Header */
-.site-nav { background: var(--lt-navy); }
-.site-nav .navbar-brand { font-weight: 700; display: flex; align-items: center; gap: .55rem; }
+/* Thin flag stripe at the very top: blue half, then yellow and green quarters, like the flag. */
+.flag-stripe { height: 8px; background: linear-gradient(180deg, var(--lt-blue) 0 50%, var(--lt-yellow) 50% 75%, var(--lt-green) 75%); }
+/* Top menu: solid dark blue with white text, so the links are always easy to read. */
+.site-nav { background: var(--lt-blue-dark); }
+.site-nav .navbar-brand, .site-nav .navbar-brand:hover { color: #fff; font-weight: 700; display: flex; align-items: center; gap: .55rem; }
+.site-nav .nav-link { color: #fff; }
+.site-nav .nav-link:hover, .site-nav .nav-link:focus { color: #fff; text-decoration: underline; text-underline-offset: .3rem; }
 .brand-mark {
   /* A parcel outline: one plot divided into shares. */
-  width: 1.3rem; height: 1.3rem; border: 2px solid #8fd3b8; border-radius: 2px;
-  background: linear-gradient(90deg, transparent 48%, #8fd3b8 48% 56%, transparent 56%),
-              linear-gradient(0deg, transparent 60%, #8fd3b8 60% 68%, transparent 68%);
+  width: 1.3rem; height: 1.3rem; border: 2px solid #fff; border-radius: 2px;
+  background: linear-gradient(90deg, transparent 48%, var(--lt-yellow) 48% 56%, transparent 56%),
+              linear-gradient(0deg, transparent 60%, var(--lt-yellow) 60% 68%, transparent 68%);
 }
 .site-nav .nav-link.btn-link { text-decoration: none; }
+.site-nav .nav-link.btn-link:hover { text-decoration: underline; }
+/* Staff menu: white bar under the top menu, dark text, the open section underlined in green. */
 .staff-bar { background: #fff; border-bottom: 1px solid var(--lt-line); }
-.staff-bar .nav-link { color: var(--lt-navy); padding: .7rem .9rem; border-bottom: 3px solid transparent; }
-.staff-bar .nav-link.active { border-bottom-color: var(--lt-green); font-weight: 700; }
+.staff-bar .nav-link { color: var(--lt-ink); padding: .7rem .9rem; border-bottom: 3px solid transparent; }
+.staff-bar .nav-link:hover { color: var(--lt-blue-dark); border-bottom-color: var(--lt-line); }
+.staff-bar .nav-link.active { color: var(--lt-blue-dark); border-bottom-color: var(--lt-green); font-weight: 700; }
 .site-footer { color: #5b6b7a; font-size: .9rem; padding: 1.5rem 0; border-top: 1px solid var(--lt-line); background: #fff; }
 
 /* Home */
-.hero { background: var(--lt-navy); color: #fff; padding: 3rem 0 3.5rem; }
-.hero h1 { color: #fff; max-width: 18ch; }
-.hero p { color: #c9d6e2; max-width: 52ch; }
-.hero .lookup { background: #fff; color: var(--lt-ink); border-radius: .5rem; padding: 1.5rem; }
+.hero { background: var(--lt-blue-soft); color: var(--lt-ink); padding: 3rem 0 3.5rem; border-bottom: 4px solid var(--lt-blue); }
+.hero h1 { max-width: 18ch; }
+.hero p { color: #34474f; max-width: 52ch; }
+.hero .lookup { background: #fff; color: var(--lt-ink); border-radius: .5rem; padding: 1.5rem; border: 1px solid var(--lt-line); box-shadow: 0 6px 0 var(--lt-blue); }
 .hero .lookup label { font-weight: 700; }
 .stat-line { display: flex; flex-wrap: wrap; gap: 2.5rem; padding: 1.5rem 0; border-bottom: 1px solid var(--lt-line); }
 .stat-line div { min-width: 8rem; }
-.stat-line strong { display: block; font-size: 1.9rem; color: var(--lt-navy); font-variant-numeric: tabular-nums; }
+.stat-line strong { display: block; font-size: 1.9rem; color: var(--lt-blue-dark); font-variant-numeric: tabular-nums; }
 .stat-line .overdue strong { color: var(--lt-red); }
-.stat-line .held strong { color: var(--lt-amber); }
+.stat-line .held strong { color: var(--lt-yellow-text); }
 .stat-line strong small { font-size: 1rem; font-weight: 400; color: #5b6b7a; }
 
 /* The 120 days of the law, drawn with the same ruler as a case. */
-.law-ruler figcaption { color: #fff; font-weight: 700; margin-bottom: .5rem; }
-.law-ruler-bar { display: flex; height: .9rem; border-radius: 3px; overflow: hidden; outline: 1px solid rgba(255,255,255,.25); }
-.law-ruler-bar .safe { flex: 3; background: rgba(143,211,184,.75); }
-.law-ruler-bar .last { flex: 1; background: rgba(231,178,92,.85); }
+.law-ruler figcaption { color: var(--lt-ink); font-weight: 700; margin-bottom: .5rem; }
+.law-ruler-bar { display: flex; height: .9rem; border-radius: 3px; overflow: hidden; outline: 1px solid var(--lt-line); }
+.law-ruler-bar .safe { flex: 3; background: var(--lt-green); }
+.law-ruler-bar .last { flex: 1; background: var(--lt-yellow); }
 /* Columns match the bar: day 0-90 is 3/4 of it, the last 30 days 1/4; day 120 sits at the right end. */
-.law-ruler-marks { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; grid-template-columns: 3fr 1fr; row-gap: .6rem; font-size: .85rem; color: #c9d6e2; line-height: 1.35; }
-.law-ruler-marks li { border-left: 2px solid rgba(255,255,255,.35); padding-left: .5rem; padding-right: .5rem; }
-.law-ruler-marks li:nth-child(2) { border-color: #e7b25c; }
+.law-ruler-marks { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; grid-template-columns: 3fr 1fr; row-gap: .6rem; font-size: .85rem; color: #34474f; line-height: 1.35; }
+.law-ruler-marks li { border-left: 2px solid var(--lt-green); padding-left: .5rem; padding-right: .5rem; }
+.law-ruler-marks li:nth-child(2) { border-color: #d4b000; }
 .law-ruler-marks li:nth-child(3) { grid-column: 1 / -1; justify-self: end; max-width: 30ch; text-align: right;
-  border-left: 0; border-right: 2px solid #f08a7e; padding-left: 0; }
-.law-ruler-marks strong { display: block; color: #fff; font-variant-numeric: tabular-nums; }
+  border-left: 0; border-right: 2px solid var(--lt-red); padding-left: 0; }
+.law-ruler-marks strong { display: block; color: var(--lt-ink); font-variant-numeric: tabular-nums; }
 @media (max-width: 575.98px) {
   .law-ruler-marks { grid-template-columns: 1fr; }
   .law-ruler-marks li:nth-child(3) { justify-self: start; text-align: left; max-width: none;
-    border-right: 0; border-left: 2px solid #f08a7e; padding-left: .5rem; }
+    border-right: 0; border-left: 2px solid var(--lt-red); padding-left: .5rem; }
   .stat-line { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
   .stat-line div { min-width: 0; }
   .stat-line strong { font-size: 1.5rem; }
 }
 
+/* "How to use LandTrack" on the home page */
+.guide { padding: 2.5rem 0 1rem; }
+.guide-card { height: 100%; background: #fff; border: 1px solid var(--lt-line); border-top: 5px solid var(--lt-blue); border-radius: .5rem; padding: 1.4rem 1.5rem .6rem; }
+.guide-card.staff { border-top-color: var(--lt-green); }
+.guide-card h3 { margin-bottom: 1rem; }
+.guide-card h4 { font-weight: 700; color: var(--lt-blue-dark); }
 .rights { list-style: none; padding: 0; margin: 0; }
 .rights li { padding: .7rem 0; border-bottom: 1px solid var(--lt-line); }
 .rights li:first-child { border-top: 1px solid var(--lt-line); }
 .rights .art { white-space: nowrap; font-size: .8rem; color: var(--lt-green); font-weight: 700; margin-left: .25rem; }
-.papers-table th { width: 42%; font-weight: 700; color: var(--lt-navy); }
+.papers-table th { width: 42%; font-weight: 700; color: var(--lt-blue-dark); }
 .papers-table th, .papers-table td { padding: .65rem .5rem; vertical-align: top; }
 .register-band { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: center; justify-content: space-between;
   background: #fff; border: 1px solid var(--lt-line); border-left: 4px solid var(--lt-green); border-radius: .5rem; padding: 1.25rem 1.4rem; }
@@ -113,17 +131,17 @@ h3 { font-size: 1.15rem; }
 .clock-days { font-size: 2.4rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .clock-days small { font-size: 1rem; font-weight: 400; color: #4a5b6b; margin-left: .35rem; }
 .clock.success .clock-days { color: var(--lt-green); }
-.clock.warning .clock-days { color: var(--lt-amber); }
+.clock.warning .clock-days { color: var(--lt-yellow-text); }
 .clock.danger .clock-days { color: var(--lt-red); }
 .ruler {
   position: relative; height: 2.1rem; margin: .9rem 0 .35rem; border-radius: 3px; overflow: hidden;
   background:
-    repeating-linear-gradient(90deg, rgba(21,48,74,.22) 0 1px, transparent 1px calc(100% / 12)),
-    linear-gradient(90deg, #eef2f5 75%, #f7ecd9 75%);
+    repeating-linear-gradient(90deg, rgba(0,101,139,.22) 0 1px, transparent 1px calc(100% / 12)),
+    linear-gradient(90deg, #eef3f5 75%, var(--lt-yellow-soft) 75%);
   border: 1px solid var(--lt-line);
 }
-.ruler-fill { position: absolute; inset: 0 auto 0 0; background: rgba(31,122,92,.85); }
-.clock.warning .ruler-fill { background: rgba(183,121,31,.9); }
+.ruler-fill { position: absolute; inset: 0 auto 0 0; background: var(--lt-green); }
+.clock.warning .ruler-fill { background: #e0bc00; }
 .clock.danger .ruler-fill { background: rgba(168,50,42,.9); }
 .ruler-scale { display: flex; justify-content: space-between; font-size: .8rem; color: #5b6b7a; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: no-preference) {
@@ -132,7 +150,7 @@ h3 { font-size: 1.15rem; }
 }
 
 /* Hold notice */
-.hold { border-left: 4px solid var(--lt-amber); background: #fbf5ea; padding: .9rem 1.1rem; border-radius: 0 .4rem .4rem 0; }
+.hold { border-left: 4px solid #e0bc00; background: var(--lt-yellow-soft); padding: .9rem 1.1rem; border-radius: 0 .4rem .4rem 0; }
 .hold ul { margin: .4rem 0 0; padding-left: 1.2rem; }
 .clear { border-left: 4px solid var(--lt-green); background: var(--lt-green-soft); padding: .9rem 1.1rem; border-radius: 0 .4rem .4rem 0; }
 
@@ -140,12 +158,12 @@ h3 { font-size: 1.15rem; }
 .stage-path { display: flex; flex-wrap: wrap; gap: .25rem; padding: 0; list-style: none; margin: 0; }
 .stage-path li { padding: .3rem .7rem; font-size: .88rem; background: #eef2f5; color: #5b6b7a; border-radius: 99px; }
 .stage-path li.done { background: var(--lt-green-soft); color: var(--lt-green); }
-.stage-path li.now { background: var(--lt-navy); color: #fff; font-weight: 700; }
+.stage-path li.now { background: var(--lt-blue-dark); color: #fff; font-weight: 700; }
 
 /* Timeline */
 .timeline { list-style: none; padding: 0; margin: 0; border-left: 2px solid var(--lt-line); }
 .timeline li { position: relative; padding: 0 0 1rem 1.25rem; }
-.timeline li::before { content: ""; position: absolute; left: -7px; top: .45rem; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid var(--lt-green); }
+.timeline li::before { content: ""; position: absolute; left: -7px; top: .45rem; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid var(--lt-blue); }
 .timeline time { display: block; font-size: .85rem; color: #5b6b7a; }
 
 /* Claimants on the case page */
@@ -156,7 +174,7 @@ h3 { font-size: 1.15rem; }
 .doc-row form { display: flex; gap: .4rem; align-items: center; }
 .doc-row input[type=date] { width: 10.5rem; }
 
-.btn-primary { --bs-btn-bg: var(--lt-green); --bs-btn-border-color: var(--lt-green); --bs-btn-hover-bg: #186449; --bs-btn-hover-border-color: #186449; --bs-btn-active-bg: #13513b; }
+.btn-primary { --bs-btn-bg: var(--lt-green); --bs-btn-border-color: var(--lt-green); --bs-btn-hover-bg: #194d31; --bs-btn-hover-border-color: #194d31; --bs-btn-active-bg: #133b26; --bs-btn-disabled-bg: #8fb09d; --bs-btn-disabled-border-color: #8fb09d; }
 .btn-outline-primary { --bs-btn-color: var(--lt-green); --bs-btn-border-color: var(--lt-green); --bs-btn-hover-bg: var(--lt-green); --bs-btn-hover-border-color: var(--lt-green); }
 .login-box { max-width: 26rem; margin: 2rem auto; }
 .text-bg-info { color: #fff !important; }

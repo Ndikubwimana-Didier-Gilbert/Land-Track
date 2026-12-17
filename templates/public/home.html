@@ -41,6 +41,44 @@
     <div><strong><span data-stat="paid_to_families">-</span> <small>RWF</small></strong>paid to families so far</div>
   </div>
 
+  <section class="guide" aria-labelledby="how-to">
+    <h2 id="how-to">How to use LandTrack</h2>
+    <p class="text-body-secondary">New here? Pick who you are and follow the steps. Each step tells you which page to open and what you will see.</p>
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="guide-card">
+          <h3>I own land or my family is owed compensation</h3>
+          <ol class="steps">
+            <li><strong>Find your case reference.</strong> It looks like <span class="num">CMP-2026-00001</span> and is on the letter from your district land office.</li>
+            <li><strong>Open <a href="{% url 'cases:track_case' %}">Track compensation</a></strong>, type the reference and press <em>Check case</em>. You see the stage, how many of the 120 days are left, and what is holding payment.</li>
+            <li><strong>Add your national ID</strong> on the same page to see your own claim: the papers you still need to bring, your share, what you were paid and what is still owed.</li>
+            <li><strong>Bring any missing paper</strong> to the land office and ask for a receipt. The page updates as soon as the officer records it.</li>
+          </ol>
+          <h4 class="h6 mt-3">Registering land that has no title yet?</h4>
+          <ol class="steps">
+            <li><strong>Open <a href="{% url 'registry:apply' %}">Register land</a></strong>. Have your national ID, your parcel number confirmation sheet and the document from your cell land committee ready as photos or PDFs.</li>
+            <li><strong>Fill in the form and attach the papers</strong>, then press <em>Send registration request</em>. Write down the reference you receive (for example <span class="num">APP-2026-00001</span>).</li>
+            <li><strong>Open <a href="{% url 'registry:track_application' %}">Track application</a></strong> with that reference to see which papers were received and which checks the officer has done.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="guide-card staff">
+          <h3>I work at the land office</h3>
+          <ol class="steps">
+            <li><strong>Press <a href="{% url 'login' %}">Staff sign in</a></strong> (top right) and use the account your administrator gave you.</li>
+            <li><strong>Start on the Dashboard.</strong> Cases past the 120 days are at the top, then the ones with the fewest days left.</li>
+            <li><strong>Open a case:</strong> add the project under <em>Projects</em>, then <em>Cases → Open a case</em> and choose the parcel. Its registered owners are added as claimants for you.</li>
+            <li><strong>Fill in the case:</strong> the valuation lines, the approval date (this starts the 120-day clock), other claimants (spouse, children, heirs), and tick each paper as it arrives, with a scan.</li>
+            <li><strong>Read the yellow "On hold" box.</strong> It lists exactly what is still missing. When it is empty, change the stage to <em>Ready for payment</em>.</li>
+            <li><strong>Record each payment</strong> and print the payment statement for the claimant to sign. The case can only be marked <em>Paid</em> when nobody is owed anything.</li>
+            <li><strong>Registration requests</strong> are under <em>Applications</em>: open the papers, tick the three checks, then approve or reject with a reason.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <div class="row g-5 pt-5">
     <section class="col-lg-6" aria-labelledby="rights">
       <h2 id="rights">Your rights</h2>
