@@ -1,3 +1,5 @@
+"""A validator is a function that raises ValidationError when a value is not allowed.
+It is attached to a model field with validators=[validate_scan]."""
 import os
 
 from django.core.exceptions import ValidationError
@@ -25,6 +27,7 @@ def validate_scan(upload):
         raise ValidationError("Upload a PDF, JPG or PNG file.")
     if upload.size > MAX_SCAN_BYTES:
         raise ValidationError("The file is larger than 5 MB. Scan it at a lower resolution.")
+    # Read the first 8 bytes, then go back to the start so Django can save the whole file.
     upload.seek(0)
     head = upload.read(8)
     upload.seek(0)

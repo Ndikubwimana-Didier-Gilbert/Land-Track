@@ -1,3 +1,10 @@
+"""
+Forms of the "registry" app.
+
+A ModelForm builds its fields from a model (class Meta: model = ..., fields = [...]),
+checks what the user typed, and can save it. A plain forms.Form is used when nothing is
+saved directly (for example the "reason for rejection" box).
+"""
 from django import forms
 
 from cases.validators import validate_scan
@@ -7,6 +14,9 @@ from .models import Application, ApplicationDocument, Location, Owner, Ownership
 D = ApplicationDocument.DocType
 
 
+# A mixin is a small class that adds one behaviour to other classes.
+# This one adds Bootstrap's CSS classes to every field, so the HTML looks right without
+# writing the class in every template.
 class BootstrapMixin:
     """Add Bootstrap classes to every field so templates stay simple."""
 
@@ -22,6 +32,8 @@ class BootstrapMixin:
                 widget.attrs.setdefault("class", "form-control")
 
 
+# With 416 sectors, one long list is hard to use. Grouping by district shows
+# the district as a heading in the dropdown (an <optgroup>).
 def grouped_location_choices():
     """Sectors grouped under their district, so the dropdown is easy to scan."""
     groups = {}
@@ -37,6 +49,8 @@ class GroupedLocationMixin:
         self.fields["location"].label = "Sector (district)"
 
 
+# A FileField for one paper. validate_scan (cases/validators.py) accepts only real
+# PDF, JPG or PNG files of at most 5 MB.
 def scan_field(doc_type, required, help_text=""):
     return forms.FileField(
         label=D(doc_type).label, required=required, validators=[validate_scan],
@@ -48,6 +62,8 @@ def scan_field(doc_type, required, help_text=""):
 class ApplicationForm(BootstrapMixin, GroupedLocationMixin, forms.ModelForm):
     """First registration, with the papers Irembo / the National Land Authority ask for."""
 
+    # Extra fields that are not in the Application model: the uploaded papers.
+    # The view saves them as ApplicationDocument rows after the application itself is saved.
     confirmation = scan_field(D.CONFIRMATION_SHEET, True,
                               "The sheet showing your parcel's UPI. PDF, JPG or PNG, up to 5 MB.")
     cell_committee = scan_field(D.CELL_COMMITTEE, True,
@@ -72,6 +88,8 @@ class ApplicationForm(BootstrapMixin, GroupedLocationMixin, forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["upi"].required = True
 
+    # clean() runs after each field was checked. We use it for a rule that involves two fields:
+    # if "I am married" is ticked, the two marriage papers become required.
     def clean(self):
         cleaned = super().clean()
         if cleaned.get("is_married"):
@@ -86,6 +104,7 @@ class ApplicationForm(BootstrapMixin, GroupedLocationMixin, forms.ModelForm):
                 if self.cleaned_data.get(name)]
 
 
+# The officer's three tick boxes (one ModelForm field per BooleanField).
 class ApplicationChecksForm(BootstrapMixin, forms.ModelForm):
     class Meta:
         model = Application
@@ -109,6 +128,7 @@ class ApproveApplicationForm(BootstrapMixin, forms.Form):
     upi = forms.CharField(label="Official UPI", max_length=30, validators=[upi_validator],
                           widget=forms.TextInput(attrs={"placeholder": "1/02/03/04/1234"}))
 
+    # clean_<fieldname>() checks one field. Raising ValidationError shows the message under that field.
     def clean_upi(self):
         upi = self.cleaned_data["upi"]
         if Parcel.objects.filter(upi=upi).exists():
@@ -144,6 +164,7 @@ class OwnershipForm(BootstrapMixin, forms.ModelForm):
         fields = ["owner", "share_percent"]
 
 
+# A formset is a list of the same small form (here: owner + share). This clean() checks all rows together.
 class BaseOwnershipFormSet(forms.BaseInlineFormSet):
     """Owners' shares must add up to exactly 100% and nobody may be listed twice."""
 
@@ -164,6 +185,8 @@ class BaseOwnershipFormSet(forms.BaseInlineFormSet):
             raise forms.ValidationError(f"Owners' shares add up to {total}%. They must add up to 100%.")
 
 
+# inlineformset_factory builds a formset for the rows that belong to one parent (Ownership rows of one Parcel).
+# extra=3: show three empty rows; min_num=1: at least one owner.
 OwnershipFormSet = forms.inlineformset_factory(
     Parcel, Ownership, form=OwnershipForm, formset=BaseOwnershipFormSet,
     extra=3, can_delete=False, min_num=1, validate_min=True,

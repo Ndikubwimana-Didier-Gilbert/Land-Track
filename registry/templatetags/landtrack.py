@@ -1,3 +1,4 @@
+# Custom template filters. In a template: {% load landtrack %} then {{ amount|rwf }}.
 from django import template
 from django.contrib.humanize.templatetags.humanize import intcomma
 

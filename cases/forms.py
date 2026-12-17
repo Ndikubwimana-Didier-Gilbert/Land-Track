@@ -1,3 +1,12 @@
+"""
+Forms of the "cases" app. Most are ModelForms: Django builds the fields from the model,
+we only list which fields to show in Meta.fields.
+
+Validation methods (same idea as the slides):
+  - clean_<field>()  checks one field, for example "the amount must be more than zero"
+  - clean()          checks fields together, for example "this parcel already has a case"
+Raising forms.ValidationError shows the message next to the field and the data is not saved.
+"""
 from django import forms
 from django.utils import timezone
 
@@ -7,9 +16,11 @@ from registry.models import national_id_validator
 from .models import Case, Claim, Payment, Project, ValuationItem, ValuationReport
 from .validators import validate_scan
 
+# type="date" makes the browser show a calendar picker.
 DATE_INPUT = forms.DateInput(attrs={"type": "date"})
 
 
+# BootstrapMixin (registry/forms.py) only adds the Bootstrap CSS class to every input.
 class ProjectForm(BootstrapMixin, forms.ModelForm):
     class Meta:
         model = Project
@@ -122,6 +133,7 @@ class ClaimForm(BootstrapMixin, forms.ModelForm):
         fields = ["full_name", "national_id", "relationship", "is_married", "share_percent",
                   "bank_account", "phone"]
 
+    # The view passes the case in, so clean_national_id() can look at the other claimants.
     def __init__(self, *args, case=None, **kwargs):
         self.case = case
         super().__init__(*args, **kwargs)
@@ -177,6 +189,7 @@ class PaymentForm(BootstrapMixin, forms.ModelForm):
         fields = ["amount", "paid_on", "reference"]
         widgets = {"paid_on": DATE_INPUT}
 
+    # The view passes the claim in, so clean_amount() can compare with the remaining balance.
     def __init__(self, *args, claim=None, **kwargs):
         self.claim = claim
         super().__init__(*args, **kwargs)
@@ -195,6 +208,7 @@ class PaymentForm(BootstrapMixin, forms.ModelForm):
         return not_in_future(self.cleaned_data["paid_on"], "The payment date")
 
 
+# A plain Form (not a ModelForm): it saves nothing, it only reads the search boxes.
 class TrackCaseForm(BootstrapMixin, forms.Form):
     reference = forms.CharField(label="Case reference", max_length=20,
                                 widget=forms.TextInput(attrs={"placeholder": "CMP-2026-00001"}))

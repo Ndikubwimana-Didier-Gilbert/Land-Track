@@ -1,3 +1,4 @@
+# A context processor adds a value to EVERY template (it is listed in settings.TEMPLATES).
 # Works out which staff tab is active, so base.html can highlight it.
 STAFF_TABS = {
     "dashboard": "dashboard",

@@ -1,3 +1,16 @@
+"""
+Models of the "cases" app: compensation when the government takes land (expropriation).
+
+How the tables are linked (the three relationship types from the course):
+  - One-to-Many:  Project -> Cases, Parcel -> Cases, Case -> Claims, Case -> Events,
+                  Claim -> Documents, Claim -> Payments, ValuationReport -> Items
+  - One-to-One:   Case <-> ValuationReport (each case has exactly one valuation report)
+  - Many-to-Many: Parcel <-> Owner, in registry/models.py
+
+Most rules of Law N° 32/2015 are written as methods and @property values on Case and
+Claim, so the views and templates only ask questions like case.days_left or
+case.hold_reasons() and never repeat the rules.
+"""
 import os
 import uuid
 from datetime import timedelta
@@ -26,6 +39,8 @@ DELAY_RATE = Decimal("0.05")        # Art. 37: 5% of fair compensation for delay
 WARNING_DAYS = 30
 
 
+# Money uses Decimal, not float, so amounts are exact (0.1 + 0.2 is not exactly 0.3 with floats).
+# quantize(Decimal("1")) rounds to whole francs.
 def five_percent(amount):
     return (amount * DELAY_RATE).quantize(Decimal("1"))
 
@@ -54,6 +69,7 @@ class Project(models.Model):
         return self.name
 
 
+# Not a model (no table): just names for the possible legal situations of a case.
 class LegalStatus:
     """Where a case stands under Articles 36 and 37. Computed, never stored."""
 
@@ -101,6 +117,8 @@ class Case(models.Model):
     FINISHED_STAGES = (Stage.PAID, Stage.CLOSED, Stage.RETRACTED)
 
     reference = models.CharField(max_length=20, unique=True, null=True, blank=True)
+    # ONE-TO-MANY: one project (for example a road) affects many parcels, so it has many cases.
+    # project.cases.all() lists them. PROTECT: a project with cases cannot be deleted.
     project = models.ForeignKey(Project, on_delete=models.PROTECT, related_name="cases")
     parcel = models.ForeignKey(Parcel, on_delete=models.PROTECT, related_name="cases")
     valuation_amount = models.DecimalField(
@@ -172,6 +190,8 @@ class Case(models.Model):
     def __str__(self):
         return self.reference or f"Case {self.pk}"
 
+    # @property turns a method into a value we read without brackets: case.fair_compensation,
+    # not case.fair_compensation(). Nothing below is stored; it is calculated each time from the saved fields.
     @property
     def stage_index(self):
         return self.Stage.values.index(self.stage)
@@ -355,6 +375,8 @@ class Case(models.Model):
         return None
 
     # ---- Hold rule ------------------------------------------------------
+    # THE HOLD FLAG: the main idea of LandTrack. Each rule below that is not met adds one sentence
+    # to the list. The case page, the public tracker and the dashboard all show this same list.
     def hold_reasons(self):
         """Plain-language reasons why payment cannot go ahead. Empty list = ready to pay.
 
@@ -424,6 +446,8 @@ class Case(models.Model):
             return None
         return self.fair_compensation - self.total_paid
 
+    # Called by the view before changing the stage. Returning a message blocks the change;
+    # returning None allows it. This is how the app refuses steps the law does not allow.
     def stage_change_error(self, new_stage):
         """Return a message explaining why the stage can't change, or None if it can."""
         if new_stage in (self.Stage.APPROVED, self.Stage.VERIFICATION, self.Stage.READY,
@@ -460,6 +484,8 @@ class ValuationReport(models.Model):
         NEWER = "newer", "Newer edition"
         MARKET = "market", "Market evidence only"
 
+    # ONE-TO-ONE: each case has exactly one valuation report (like User <-> Profile in the class project).
+    # case.valuation_report gives the report; report.case gives the case.
     case = models.OneToOneField(Case, on_delete=models.CASCADE, related_name="valuation_report")
     valuer_name = models.CharField(max_length=120, blank=True)
     valuer_irpv_number = models.CharField(
@@ -494,6 +520,7 @@ class ValuationItem(models.Model):
         TREES = "trees", "Trees"
         OTHER = "other", "Other"
 
+    # ONE-TO-MANY: one report has many lines (land, house, trees...). report.items.all()
     report = models.ForeignKey(ValuationReport, on_delete=models.CASCADE, related_name="items")
     category = models.CharField(max_length=10, choices=Category.choices)
     description = models.CharField(max_length=200, help_text='For example "Brick house, 3 rooms" or "40 avocado trees".')
@@ -527,6 +554,8 @@ class Claim(models.Model):
         VERIFIED = "verified", "Verified"
         REJECTED = "rejected", "Rejected"
 
+    # ONE-TO-MANY: one case has many claimants (owners, spouse, children...). case.claims.all()
+    # CASCADE: deleting a case deletes its claims too.
     case = models.ForeignKey(Case, on_delete=models.CASCADE, related_name="claims")
     full_name = models.CharField(max_length=120)
     national_id = models.CharField(max_length=16, validators=[national_id_validator])
@@ -556,10 +585,13 @@ class Claim(models.Model):
     def __str__(self):
         return f"{self.full_name} on {self.case}"
 
+    # After saving a claim, make sure its paper checklist matches its relationship and marriage.
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
         self.sync_required_documents()
 
+    # The paper checklist depends on who the claimant is. The home page "Papers to bring"
+    # table is built from this same method, so the two always agree.
     def required_documents(self):
         """Which papers this claimant must bring (Art. 26 and the succession rules)."""
         D = ClaimDocument.DocType
@@ -672,6 +704,7 @@ class ClaimDocument(models.Model):
         MISSING = "missing", "Missing"
         RECEIVED = "received", "Received"
 
+    # ONE-TO-MANY: one claimant has many papers. claim.documents.all()
     claim = models.ForeignKey(Claim, on_delete=models.CASCADE, related_name="documents")
     doc_type = models.CharField(max_length=12, choices=DocType.choices)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.MISSING)
@@ -707,6 +740,7 @@ class ClaimDocument(models.Model):
         return f"{self.get_doc_type_display()} ({self.get_status_display()})"
 
 
+# Signal: runs automatically after a ClaimDocument is deleted, to delete its file from the disk too.
 @receiver(post_delete, sender=ClaimDocument)
 def delete_scan_file(sender, instance, **kwargs):
     """When a document row is deleted (also when its claim or case is), delete its file too."""
@@ -726,6 +760,7 @@ class Payment(models.Model):
         TREASURY_DISPUTE = "treasury_dispute", "Public treasury until the co-owners' dispute is resolved"
         TREASURY_NO_ACCOUNT = "treasury_no_account", "Public treasury (no account given within 30 days)"
 
+    # ONE-TO-MANY: a claimant can be paid in several instalments. claim.payments.all()
     claim = models.ForeignKey(Claim, on_delete=models.CASCADE, related_name="payments")
     destination = models.CharField(max_length=20, choices=Destination.choices,
                                    default=Destination.OWN_ACCOUNT)
@@ -740,6 +775,7 @@ class Payment(models.Model):
 class CaseEvent(models.Model):
     """One line on a case's timeline."""
 
+    # ONE-TO-MANY: one case has many timeline lines. case.events.all()
     case = models.ForeignKey(Case, on_delete=models.CASCADE, related_name="events")
     action = models.CharField(max_length=200)
     note = models.TextField(blank=True)

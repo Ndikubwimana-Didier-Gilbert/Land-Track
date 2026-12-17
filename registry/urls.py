@@ -2,6 +2,7 @@ from django.urls import path
 
 from . import views
 
+# app_name lets templates write {% url 'registry:apply' %}, so two apps can use the same names.
 app_name = "registry"
 
 urlpatterns = [
@@ -12,6 +13,7 @@ urlpatterns = [
     path("track/", views.track_application, name="track_application"),
     # Staff zone
     path("staff/applications/", views.application_list, name="application_list"),
+    # <int:pk> takes a number from the address (for example /staff/applications/7/) and passes it to the view as pk.
     path("staff/applications/<int:pk>/", views.application_detail, name="application_detail"),
     path("staff/applications/papers/<int:pk>/", views.application_scan, name="application_scan"),
     path("staff/owners/", views.owner_list, name="owner_list"),

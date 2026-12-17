@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.humanize",
+    # Our two apps: registry (land, owners, first registration) and cases (compensation).
     "registry",
     "cases",
 ]
@@ -49,6 +50,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
+    # Checks the {% csrf_token %} in every POST form, so other websites cannot submit our forms.
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
@@ -67,6 +69,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                # Our own context processor: adds a variable to every template (see registry/context_processors.py).
                 "registry.context_processors.staff_page",
             ],
         },
@@ -128,6 +131,7 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 # view cases:document_scan can send them, after checking the login.
 MEDIA_ROOT = BASE_DIR / "private_media"
 
+# Where @staff_required sends people who are not logged in, and where they go after login/logout.
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "cases:dashboard"
 LOGOUT_REDIRECT_URL = "registry:home"

@@ -1,3 +1,14 @@
+"""
+Views of the "registry" app. A view receives a request and returns a page (or a redirect).
+
+Every view follows the pattern from the class:
+  1. read the data it needs (get_object_or_404 if the record must exist),
+  2. on GET: show an empty or filled form; on POST: check the form with is_valid(),
+  3. if valid: save, show a message, and redirect (so refreshing the page does not save twice),
+  4. otherwise: render the template again, with the form and its error messages.
+
+Views marked @staff_required are only for signed-in land office staff (see decorators.py).
+"""
 import os
 
 from django.contrib import messages
@@ -51,6 +62,7 @@ def papers_to_bring():
     return rows
 
 
+# Home page. Its statistics are loaded later by JavaScript from api_stats (AJAX).
 def home(request):
     return render(request, "public/home.html", {
         "papers": papers_to_bring(),
@@ -59,6 +71,8 @@ def home(request):
     })
 
 
+# AJAX: this view returns JSON data, not HTML. static/js/home-stats.js calls it with fetch()
+# and puts the numbers into the home page without reloading it.
 def api_stats(request):
     """JSON statistics for the home page, loaded with AJAX (fetch)."""
     open_cases = list(Case.objects.exclude(stage__in=Case.FINISHED_STAGES))
@@ -70,9 +84,14 @@ def api_stats(request):
     })
 
 
+# Public form: a citizen asks to register land.
+# "request.POST or None" gives an empty form on GET and a filled form on POST.
+# request.FILES holds the uploaded papers (the form tag needs enctype="multipart/form-data").
 def apply(request):
     form = ApplicationForm(request.POST or None, request.FILES or None)
     if request.method == "POST" and form.is_valid():
+        # transaction.atomic: the application and its papers are saved together.
+        # If saving one paper fails, nothing is saved at all.
         with transaction.atomic():
             application = form.save()
             for doc_type, upload in form.uploaded_papers():
@@ -81,6 +100,7 @@ def apply(request):
     return render(request, "public/apply.html", {"form": form})
 
 
+# Public page: find an application by its reference (a GET form, so the reference is in the URL).
 def track_application(request):
     form = TrackApplicationForm(request.GET or None)
     application = None
@@ -88,6 +108,7 @@ def track_application(request):
     if form.is_valid():
         searched = True
         reference = form.cleaned_data["reference"].strip().upper()
+        # .first() returns None instead of raising an error when nothing matches.
         application = Application.objects.filter(reference=reference).first()
     missing = []
     if application:
@@ -100,6 +121,8 @@ def track_application(request):
 
 
 @staff_required
+# select_related loads each application's location and officer in the same database query
+# (the same idea as User.objects.select_related("profile") in the class project).
 def application_list(request):
     status = request.GET.get("status", "")
     applications = Application.objects.select_related("location", "processed_by")
@@ -111,6 +134,7 @@ def application_list(request):
     })
 
 
+# Helper used by two views: the public form and the officer's "Add paper" form.
 def save_paper(application, doc_type, upload, user):
     """Store (or replace) one paper of an application, with its fingerprint."""
     fingerprint = sha256_of(upload)
@@ -123,6 +147,8 @@ def save_paper(application, doc_type, upload, user):
 
 
 @staff_required
+# One application. The page has four small forms (checks, add paper, approve, reject).
+# Each submit button has a name, so we know which form was sent: "checks" in request.POST, etc.
 def application_detail(request, pk):
     application = get_object_or_404(Application, pk=pk)
     approve_form = ApproveApplicationForm(initial={"upi": application.upi})
@@ -134,6 +160,8 @@ def application_detail(request, pk):
         if "checks" in request.POST:
             checks_form = ApplicationChecksForm(request.POST, instance=application)
             if checks_form.is_valid():
+                # commit=False: build the object but do not save yet, so we can add who ticked the checks
+                # and when (the same trick as post.author = author in the class project).
                 application = checks_form.save(commit=False)
                 application.checked_by = request.user
                 application.checked_at = timezone.now()
@@ -178,6 +206,8 @@ def application_detail(request, pk):
 
 
 @staff_required
+# Papers are private, so they are never served as normal media files.
+# Only this view (staff only) sends them, as a file download.
 def application_scan(request, pk):
     """Send an application paper to signed-in staff only. Papers are never public files."""
     document = get_object_or_404(ApplicationDocument.objects.select_related("application"), pk=pk)
@@ -189,9 +219,12 @@ def application_scan(request, pk):
     return response
 
 
+# Approving creates three records at once: the owner (or reuses one with the same ID),
+# the parcel, and a 100% ownership row. @transaction.atomic: all three, or none.
 @transaction.atomic
 def approve_application(application, upi, user):
     """Approving creates (or reuses) the owner and registers the parcel at 100% ownership."""
+    # get_or_create returns the existing owner with this national ID, or creates a new one.
     owner, _ = Owner.objects.get_or_create(
         national_id=application.national_id,
         defaults={"full_name": application.full_name, "phone": application.phone},
@@ -213,6 +246,8 @@ def approve_application(application, upi, user):
 
 
 @staff_required
+# annotate(parcel_count=Count("parcels")) adds a calculated column: how many parcels each owner has.
+# Q(...) | Q(...) means OR: match the name OR the start of the ID.
 def owner_list(request):
     q = request.GET.get("q", "").strip()
     owners = Owner.objects.annotate(parcel_count=Count("parcels"))
@@ -233,6 +268,7 @@ def owner_add(request):
 
 
 @staff_required
+# confirm_delete (decorators.py) shows "Are you sure?" on GET and deletes on POST.
 def owner_delete(request, pk):
     return confirm_delete(request, get_object_or_404(Owner, pk=pk), "registry:owner_list", "Owner")
 
@@ -272,6 +308,8 @@ def location_delete(request, pk):
 
 
 @staff_required
+# prefetch_related("ownerships__owner") loads all owners of all listed parcels in one extra query,
+# instead of one query per parcel.
 def parcel_list(request):
     district = request.GET.get("district", "")
     parcels = Parcel.objects.select_related("location").prefetch_related("ownerships__owner")
@@ -283,12 +321,15 @@ def parcel_list(request):
 
 
 @staff_required
+# A parcel and its owners are added on one page: the parcel form plus a formset
+# (a group of small ownership forms, one row per owner and share).
 def parcel_add(request):
     form = ParcelForm(request.POST or None)
     formset = OwnershipFormSet(request.POST or None)
     if request.method == "POST" and form.is_valid() and formset.is_valid():
         with transaction.atomic():
             parcel = form.save()
+            # Tell the ownership rows which parcel they belong to, then save them.
             formset.instance = parcel
             formset.save()
         messages.success(request, f"Parcel {parcel.upi} registered.")

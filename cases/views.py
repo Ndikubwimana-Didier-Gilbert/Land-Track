@@ -1,3 +1,13 @@
+"""
+Views of the "cases" app. Same pattern as the class project:
+
+    1. get the object (get_object_or_404) or build an empty form
+    2. if request.method == "POST" and form.is_valid(): save, then redirect
+    3. otherwise render() a template with a context dictionary
+
+Public views (track_case) need no login. Every staff view has @staff_required.
+Views that only change data have @require_POST, so they cannot be run by opening a link.
+"""
 import os
 
 from django.contrib import messages
@@ -26,16 +36,21 @@ from .validators import SCAN_CONTENT_TYPES
 
 def track_case(request):
     """Public case tracker. Never shows other people's names or IDs."""
+    # GET form: the search is in the URL (?reference=...), like a search box.
+    # "request.GET or None" keeps the form unbound (no errors shown) on the first visit.
     form = TrackCaseForm(request.GET or None)
     case = my_claim = None
     searched = False
     if form.is_valid():
         searched = True
         reference = form.cleaned_data["reference"].strip().upper()
+        # select_related joins the project and parcel in the same SQL query (fewer queries).
+        # .first() returns None instead of raising an error when nothing matches.
         case = (Case.objects.select_related("project", "parcel__location")
                 .filter(reference=reference).first())
         national_id = form.cleaned_data["national_id"]
         if case and national_id:
+            # Reverse one-to-many lookup: case.claims comes from related_name="claims" on Claim.case.
             my_claim = case.claims.filter(national_id=national_id).first()
     return render(request, "public/track_case.html", {
         "form": form, "case": case, "my_claim": my_claim, "searched": searched,
@@ -51,6 +66,7 @@ def sort_for_dashboard(cases):
     def key(case):
         if case.days_left is None:
             return (2, 0)
+        # Python sorts tuples item by item: overdue (0) before on time (1), then fewest days left.
         return (0 if case.is_overdue else 1, case.days_left)
     return sorted(cases, key=key)
 
@@ -124,6 +140,7 @@ def case_list(request):
 def case_open(request):
     form = CaseOpenForm(request.POST or None, initial={"parcel": request.GET.get("parcel")})
     if request.method == "POST" and form.is_valid():
+        # transaction.atomic(): either everything below is saved, or nothing is (no half-made case).
         with transaction.atomic():
             case = form.save()
             log_event(case, "Case opened", request.user)
@@ -151,8 +168,13 @@ def case_open(request):
 def case_detail(request, reference):
     case = get_object_or_404(Case.objects.select_related("project", "parcel__location"),
                              reference=reference)
+    # prefetch_related loads all papers and payments of these claims in 2 extra queries,
+    # instead of 2 queries per claimant inside the template loop.
     claims = case.claims.prefetch_related("documents", "payments")
+    # One-to-one reverse access: case.valuation_report raises an error if no report exists yet,
+    # so getattr(..., None) returns None in that case.
     report = getattr(case, "valuation_report", None)
+    # The context dictionary: each key becomes a variable in the template.
     return render(request, "staff/case_detail.html", {
         "case": case,
         "claims": claims,
@@ -383,6 +405,8 @@ def document_scan(request, pk):
 def payment_add(request, pk):
     claim = get_object_or_404(Claim.objects.select_related("case"), pk=pk)
     case = claim.case
+    # Guard checks: each rule that fails shows a message and sends the officer back.
+    # Only when all pass do we show the payment form.
     if claim.status != Claim.Status.VERIFIED:
         messages.error(request, "Only verified claimants can be paid.")
         return back_to_case(case)
@@ -407,6 +431,8 @@ def payment_add(request, pk):
                        initial={"amount": claim.balance, "paid_on": timezone.localdate()})
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
+            # commit=False builds the object without saving, so we can fill the fields that are
+            # not on the form (which claim, where the money goes) and then save().
             payment = form.save(commit=False)
             payment.claim = claim
             payment.destination = destination
@@ -427,6 +453,7 @@ def payment_add(request, pk):
 
 
 def get_report(case):
+    # get_or_create returns the existing report, or creates it the first time.
     report, _ = ValuationReport.objects.get_or_create(case=case)
     return report
 
