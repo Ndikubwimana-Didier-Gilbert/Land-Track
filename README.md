@@ -1,95 +1,138 @@
-# LandTrack: Land Dispute and Compensation Tracker
+# LandTrack: Land Registration and Compensation Tracker for Rwanda
 
-A Django web application for Rwanda that combines **land registration** (LandTrack v1) with
-**compensation case tracking**. When land is taken for a public project, it shows who claims each
-parcel, which papers are missing, why payment is on hold, and how many of the 120 legal days are left.
+ITE3162 Interactive Web Design group project. Django web application.
 
-ITE3162 Interactive Web Design group project.
+## The problem
 
-## Features
+> **When the government takes land for a road, school, power line or water project, Rwandan law
+> says the owners must be paid within 120 days. Thousands of families wait far longer, and nobody
+> can easily answer three questions: who exactly must be paid, what is still missing, and how many
+> days are left.**
 
-**Public pages (no login)**
-- **Home:** written for families. A case lookup, the 120 days of the law drawn as a ruler, live
-  statistics loaded with AJAX from `/api/stats/` (open cases, on hold, past the limit, money paid),
-  the owner's rights under Law 32/2015, the papers each kind of claimant must bring (generated from
-  the same rule as the claimant checklist), and what to do when a payment is stuck.
-- **Register land:** first registration of a parcel that was mapped (has a UPI) but has no title.
-  The applicant gives the UPI and attaches the papers Irembo lists for first land registration: the
-  parcel number confirmation sheet and the land ownership information document from the cell land
-  committee, plus a civil status certificate and a notarized spouse agreement if married. Files are
-  checked (type and size), fingerprinted and stored privately. The applicant receives a reference.
-- **Track application:** see whether a request is submitted, approved or rejected, which papers were
-  received or are missing, and which officer checks are done. No personal data is shown.
-- **Track compensation:** see a case's stage, the 120-day clock, why payment is on hold, and its
-  timeline. No claimant names or IDs are shown; a claimant who enters their own national ID sees only
-  their own claim and papers.
+| | |
+|---|---|
+| **42,401** | expropriation files still unpaid, worth over **Rwf 15.8 billion** (Office of the Ombudsman, Oct 2024) |
+| **60%** | of citizens say they lack information about expropriation (Transparency International Rwanda, May 2024) |
+| **~49%** | of Rwanda's 11.9 million registered parcels are jointly owned by spouses, heirs or partners (National Land Authority, 2025) |
+| **1,000+** | people may need to be traced and paid to clear just 2 hectares for one road or school (KT Press, May 2026) |
 
-**Staff pages (login required)**
-- **Dashboard:** counts, plus open cases with the most urgent first (overdue, then fewest days left),
-  filterable by district.
-- **Cases:** open a case for a parcel. Its registered owners become the first claimants. Then add
-  other claimants (spouse, children, heirs), verify or reject claims (a rejection needs a reason, which
-  the claimant sees on the tracker), tick off each claimant's papers,
-  record bank details and shares, change the stage, and record payments.
-- **Scanned documents:** attach a PDF, JPG or PNG (up to 5 MB) to each claimant's paper so it
-  can't be lost. Scans are stored privately in `private_media/` (not in git), and only signed-in
-  staff can open them. Citizens see that a copy is kept, but can't download it.
-- **Itemised valuation:** list what is on the land (land, buildings, crops, trees, other) with the
-  valuer's name, IRPV number and reference-price edition. The case total is the sum of the lines, and
-  it is locked once payments start.
-- **Balances and payment statements:** a claimant can be paid in instalments. Each claimant shows
-  assessed, paid and balance owed, and overpayment is refused. A printable statement lists the
-  valuation, every payment and the balance, and warns "Not paid in full" so nobody signs for money
-  they did not get. Claimants see the same balance on the public tracker.
-- **Papers receipt:** a printable receipt of the papers each claimant handed in, with the date, the
-  officer who received them, and the scan's SHA-256 fingerprint. If a stored scan is later replaced
-  or altered, the receipt shows "file changed".
-- **Applications:** the officer opens each paper, adds papers brought to the office, and ticks three
-  checks (identity against the original ID, papers match the applicant and the UPI, nobody else or
-  the State claims the parcel); who ticked them and when is saved. "Approve" stays blocked until every
-  paper is attached and every check is done. Warnings flag a duplicate application, a UPI given twice
-  or already registered, and an applicant who already owns land in that sector. Rejecting needs a
-  reason. The officer is saved as "processed by".
-- **Parcels, Owners, Locations, Projects:** add, list and delete. Records still in use cannot be deleted.
+**Why payments get stuck:**
+- **Many people claim one small parcel.** A widow, the children, other heirs and a buyer all say they
+  are owed money. Until every one is identified and verified, nobody is paid.
+- **Papers get lost.** Families hand in marriage certificates and succession papers, get no receipt,
+  and months later are told the papers never arrived.
+- **Families are left in the dark.** They cannot see how their amount was calculated, why the case is
+  waiting, or whether the 120 days have passed. Some sign "paid in full" after receiving only part.
+- **The legal deadline slips by unnoticed.** After 120 days the expropriation is void unless both sides
+  agree to continue and an extra 5% is paid (Law N° 32/2015, Art. 36–37). Nobody gets a warning.
 
-**Rules from Law N° 32/2015 on expropriation in the public interest** (articles from the Official
-Gazette n° 35 of 31/08/2015, English text)
-- **Fair compensation** = value of land and assets + 5% disturbance allowance (Art. 28).
-- **120-day clock** from approval by the District/City of Kigali Council or the Ministry (Art. 36).
-  The expropriator's approval of the valuation report (Art. 31) is stored separately.
-- **Lapse:** unpaid after 120 days with no extension in force, the expropriation is shown as *null and
-  void unless otherwise agreed* (Art. 36). Payments and "Ready for payment" are then blocked.
-- **Extension (Art. 37):** staff record an agreed extension. It only starts once the 5% of fair
-  compensation is paid, and it cannot go past one year after the 120 days. Retraction owes 5%, or 10%
-  if it comes after an extension.
-- **Where the money goes (Art. 38):** each verified claimant is paid to their own account, or to a
-  case-wide destination: the co-owners' joint account, the mortgage bank's account, a blocked account
-  for abandoned property, or the public treasury (co-owners in dispute, or no account given within 30
-  days). A dispute or a missing account no longer blocks a case forever.
-- **After payment:** owners have 120 days to relocate (Art. 36). The case warns if works started
-  before full payment (Art. 35).
-- **Papers (Art. 26):** married claimants and spouses must provide a civil status certificate and
-  proof of their matrimonial regime. Owners need the title, heirs a succession document, and "Other"
-  claimants (for example a buyer whose transfer was never registered) a proof of right such as a sale
-  contract or a local leader's attestation. The checklist follows the claimant: ticking "Married" adds the
-  marriage papers, and unticking it removes them again unless they were already received or scanned.
-- "Ready for payment" is refused while claims are unverified or papers are missing. "Paid" requires
-  every verified claimant to have received their full assessed amount.
-- Every action is written to the case timeline.
+**The gap.** Every other stage of a parcel's life in Rwanda has a digital system: LAIS for the land
+registry, Irembo for applications, Kubaka for building permits, LDMS for boundary disputes. The
+compensation stage, from valuation to the money reaching each family member, has **no public evidence
+of a shared system**. Each project follows its files on paper. LAIS only records the result,
+"Transfer by expropriation", after payment is confirmed.
 
-The authoritative Kinyarwanda text of the law was not checked. Reading Art. 36 and 37 together
-(lapse, unless the parties agree to continue after paying 5%) is our interpretation.
+## The solution
+
+LandTrack gives each compensation case one file that officers update and families can check online:
+
+- **Who must be paid:** the parcel's registered owners become claimants automatically. Officers add
+  spouses, children, heirs and buyers, each with a share, and verify or reject them (with a reason).
+- **What is missing:** each claimant gets a paper checklist based on their relationship (Art. 26).
+  Scans are stored privately, and a printable receipt with a SHA-256 fingerprint proves what was handed in.
+- **Why payment is on hold:** the case explains itself, for example *"1 claim not verified; 4 documents
+  missing; shares add up to 50%, not 100%"*. It cannot be marked ready for payment until the list is empty.
+- **How many days are left:** a 120-day clock with a ruler, an automatic *Lapsed* state, and Art. 37 extensions.
+- **Where the money goes:** own account, joint account, mortgage bank, blocked account, or the public
+  treasury when there is a dispute or no bank account (Art. 38), so a case never waits forever.
+- **What was paid:** itemised valuation, instalment payments, balances, and a printable payment statement.
+
+It also includes **first land registration**: citizens attach the papers Irembo lists, and an officer
+must tick three checks (identity, papers, no conflict) before approval is possible.
+
+![Public case tracker](docs/report/img/track.png)
+
+## Try it in 2 minutes
+
+```bash
+git clone https://github.com/Ndikubwimana-Didier-Gilbert/Land-Track.git
+cd Land-Track
+python3 -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver
+```
+
+Open http://127.0.0.1:8000/ and click **Staff sign in** (top right):
+
+| Username | Password |
+|---|---|
+| `admin` | `LandTrack@2026` |
+
+This default staff account is created by `migrate` (migration `registry/0004_default_admin_account`)
+so the project can be tested at once. It also opens Django's admin at `/admin/`. It exists only
+because this is a student project: delete it or change its password before any real use.
+
+The database starts empty apart from Rwanda's 416 sectors. A quick walk-through: add a **Project**,
+an **Owner** and a **Parcel**, open a **Case** for that parcel with an approval date, then search for
+the case reference on **Track compensation**.
+
+## How to use it
+
+**Families (no login)**
+1. Open **Track compensation** and type the case reference from your district letter (e.g. `CMP-2026-00001`).
+2. See the stage, the days left and what is holding payment.
+3. Add your national ID to see only your own claim: your papers, share, payments and balance.
+4. To register land with no title yet, use **Register land**, then **Track application** with the reference you get.
+
+**Land officers (Staff sign in)**
+1. **Dashboard:** open cases, lapsed and most urgent first.
+2. **Projects → Cases → Open a case:** choose the parcel; its owners become claimants.
+3. Enter the valuation lines and approval dates (this starts the 120-day clock).
+4. Add claimants, tick papers as they arrive, attach scans, verify claims.
+5. When the yellow **On hold** box is empty, move the case to *Ready for payment*.
+6. Record payments and print the payment statement for signature.
+7. **Applications:** open the papers, tick the three checks, approve or reject with a reason.
+
+The home page shows the same guide, plus the owners' rights and the papers each kind of claimant must bring.
+
+## Where to find more
+
+| Document | What is in it |
+|---|---|
+| [Project report (PDF)](docs/report/LandTrack_Project_Report_v2.pdf) | Full problem description, existing systems compared, user guide with screenshots, law rules, data model, tests, limits, references |
+| [Report source (HTML)](docs/report/LandTrack_Project_Report_v2.html) | The same report, editable |
+| [Screenshots](docs/report/img/) | Home page, tracker, dashboard, case page, payment statement, registration |
+| Code comments | Every model, view and form file explains what each part does and why |
+
+## Rules from Law N° 32/2015 that the app enforces
+
+| Article | Rule |
+|---|---|
+| Art. 26 | Married claimants and spouses bring a civil status certificate and proof of matrimonial regime |
+| Art. 27–28 | Fair compensation = value of land and assets + 5% disturbance allowance |
+| Art. 31, 33 | Valuation report approval date; 7 days to object |
+| Art. 35 | Owners are paid before relocation; the case warns if works started first |
+| Art. 36 | Payment within 120 days of approval, or the case is shown as lapsed and payments are blocked |
+| Art. 37 | Agreed extension only after 5% is paid, at most one year; retraction owes 5% or 10% |
+| Art. 38 | Payment destination for disputes, missing accounts, mortgages and abandoned property |
+
+Articles are from the English text in the Official Gazette n° 35 of 31/08/2015. Reading Art. 36 and 37
+together is our interpretation; the Kinyarwanda text was not checked.
 
 ## Data model
 
 | Relationship | Where |
 |---|---|
-| Many-to-Many | Parcel ↔ Owner, through `Ownership` (with share %) |
-| One-to-Many | Location → Parcels, Project → Cases, Case → Claims, Claim → Documents, Claim → Payments, ValuationReport → Items, Case → Events |
 | One-to-One | Case ↔ ValuationReport |
+| One-to-Many | Location → Parcels, Project → Cases, Case → Claims, Claim → Documents, Claim → Payments, ValuationReport → Items, Case → Events, Application → Papers |
+| Many-to-Many | Parcel ↔ Owner, through `Ownership` (with share %) |
 
-Apps: `registry` (Location, Owner, Parcel, Ownership, Application) and `cases` (Project, Case,
-Claim, ClaimDocument, ValuationReport, ValuationItem, Payment, CaseEvent).
+Apps: `registry` (locations, owners, parcels, registration requests) and `cases` (projects,
+compensation cases, claimants, papers, valuation, payments, timeline).
+
+**Technologies:** Django 5.2, Python 3.12, SQLite, HTML templates with Bootstrap 5.3, JavaScript
+`fetch()` (AJAX) for the home page statistics from `/api/stats/`.
 
 ## Run it
 
@@ -97,39 +140,23 @@ Claim, ClaimDocument, ValuationReport, ValuationItem, Payment, CaseEvent).
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python manage.py migrate           # creates the database and loads Rwanda's locations
-python manage.py createsuperuser   # your staff/admin account
+python manage.py migrate           # creates the database, Rwanda's 416 sectors and the admin account
 python manage.py runserver
 ```
 
-Open http://127.0.0.1:8000/ and sign in with the account you created ("Staff sign in", top right).
-The same account also opens Django's admin at `/admin/`. To give another officer access, create
-their user in `/admin/` and tick **Staff status**.
+Sign in with `admin` / `LandTrack@2026` (see above), or create your own account with
+`python manage.py createsuperuser`. To add another officer, create their user in `/admin/` and tick
+**Staff status**.
 
-### Data
-
-- **Loaded automatically:** all 30 districts and 416 sectors of Rwanda (migration
-  `registry/0002_load_rwanda_sectors`). The source is the National Institute of Statistics of
-  Rwanda's 2022 census divisions via citypopulation.de, cross-checked with the open
-  [`rwanda`](https://github.com/knowbee/rwanda) dataset.
-- **Entered through the app:** owners, parcels, applications, projects, cases, claimants,
-  documents and payments. The database starts empty, and nothing is invented.
-- The database file `db.sqlite3` is not committed to git, because it holds personal data and
-  password hashes.
-
-A good order for a first walk-through:
-1. **Projects**: add a project (for example a road).
-2. **Owners**: add the owners.
-3. **Parcels**: register a parcel, with its UPI and owner shares.
-4. **Cases**: open a case for that parcel and give it an approval date to start the 120-day clock.
-5. **Track compensation**: search for the case reference.
-
-Bootstrap and the font load from a CDN, so pages are unstyled without internet access.
+- The database starts empty apart from the 30 districts and 416 sectors (2022 census divisions).
+  Everything else is entered through the app.
+- `db.sqlite3` and uploaded scans (`private_media/`) are not in git, because they hold personal data.
+- Bootstrap and the font load from a CDN, so pages are unstyled without internet access.
 
 ## Tests
 
 ```bash
-python manage.py test
+python manage.py test      # 108 tests
 ```
 
 ## Settings
