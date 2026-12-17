@@ -1,4 +1,3 @@
-import hashlib
 import os
 import uuid
 from datetime import timedelta
@@ -11,7 +10,9 @@ from django.db.models.signals import post_delete
 from django.dispatch import receiver
 from django.utils import timezone
 
-from registry.models import DISTRICT_CHOICES, Parcel, make_reference, national_id_validator
+from registry.models import (
+    DISTRICT_CHOICES, Parcel, make_reference, national_id_validator, sha256_of,
+)
 
 # Law N° 32/2015 of 11/06/2015 relating to expropriation in the public interest.
 # Article numbers refer to the English text in the Official Gazette n° 35 of 31/08/2015.
@@ -648,14 +649,6 @@ class Claim(models.Model):
     @property
     def documents_complete(self):
         return not self.documents.filter(status=ClaimDocument.Status.MISSING).exists()
-
-
-def sha256_of(file):
-    """SHA-256 fingerprint of a file, read in chunks."""
-    digest = hashlib.sha256()
-    for chunk in file.chunks() if hasattr(file, "chunks") else iter(lambda: file.read(65536), b""):
-        digest.update(chunk)
-    return digest.hexdigest()
 
 
 def scan_upload_path(document, filename):

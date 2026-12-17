@@ -28,6 +28,17 @@
             <dt class="col-sm-4">Reason</dt><dd class="col-sm-8">{{ application.rejection_reason }}</dd>
           {% endif %}
         </dl>
+        {% if application.status == "submitted" %}
+          <h3 class="mt-4">Papers</h3>
+          <ul class="list-unstyled mb-0">
+            {% for doc in application.documents.all %}<li>✓ {{ doc.get_doc_type_display }} <span class="text-body-secondary small">received {{ doc.uploaded_at|date:"j M Y" }}</span></li>{% endfor %}
+            {% for label in missing %}<li class="text-danger">✗ {{ label }}: missing. Bring it to your land office.</li>{% endfor %}
+          </ul>
+          <h3 class="mt-4">Checks by the land officer</h3>
+          <ul class="list-unstyled mb-0">
+            {% for label, done in application.checks %}<li>{% if done %}✓{% else %}<span class="text-body-secondary">○</span>{% endif %} {{ label }}</li>{% endfor %}
+          </ul>
+        {% endif %}
       </section>
     {% elif searched %}
       <div class="alert alert-warning">No application has that reference. Check the number and try again; it looks like APP-2026-00001.</div>

@@ -13,8 +13,13 @@ ITE3162 Interactive Web Design group project.
   statistics loaded with AJAX from `/api/stats/` (open cases, on hold, past the limit, money paid),
   the owner's rights under Law 32/2015, the papers each kind of claimant must bring (generated from
   the same rule as the claimant checklist), and what to do when a payment is stuck.
-- **Register land:** send a registration request and receive a reference number.
-- **Track application:** see whether a request is submitted, approved or rejected.
+- **Register land:** first registration of a parcel that was mapped (has a UPI) but has no title.
+  The applicant gives the UPI and attaches the papers Irembo lists for first land registration: the
+  parcel number confirmation sheet and the land ownership information document from the cell land
+  committee, plus a civil status certificate and a notarized spouse agreement if married. Files are
+  checked (type and size), fingerprinted and stored privately. The applicant receives a reference.
+- **Track application:** see whether a request is submitted, approved or rejected, which papers were
+  received or are missing, and which officer checks are done. No personal data is shown.
 - **Track compensation:** see a case's stage, the 120-day clock, why payment is on hold, and its
   timeline. No claimant names or IDs are shown; a claimant who enters their own national ID sees only
   their own claim and papers.
@@ -39,8 +44,12 @@ ITE3162 Interactive Web Design group project.
 - **Papers receipt:** a printable receipt of the papers each claimant handed in, with the date, the
   officer who received them, and the scan's SHA-256 fingerprint. If a stored scan is later replaced
   or altered, the receipt shows "file changed".
-- **Applications:** approve (giving the parcel its official UPI) or reject. The officer is saved as
-  "processed by".
+- **Applications:** the officer opens each paper, adds papers brought to the office, and ticks three
+  checks (identity against the original ID, papers match the applicant and the UPI, nobody else or
+  the State claims the parcel); who ticked them and when is saved. "Approve" stays blocked until every
+  paper is attached and every check is done. Warnings flag a duplicate application, a UPI given twice
+  or already registered, and an applicant who already owns land in that sector. Rejecting needs a
+  reason. The officer is saved as "processed by".
 - **Parcels, Owners, Locations, Projects:** add, list and delete. Records still in use cannot be deleted.
 
 **Rules from Law N° 32/2015 on expropriation in the public interest** (articles from the Official

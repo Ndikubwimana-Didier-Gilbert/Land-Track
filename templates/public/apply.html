@@ -1,15 +1,57 @@
 {% extends "base.html" %}
 {% block title %}Register land{% endblock %}
 {% block content %}
-<div class="row">
+<div class="row g-4">
   <div class="col-lg-7">
     <h1>Register land</h1>
-    <p class="lead-narrow">Tell us who owns the land and where it is. A land officer checks your request, gives the parcel its official UPI, and approves or rejects it.</p>
-    <form method="post" class="panel mt-3" novalidate>
+    <p class="lead-narrow">For a parcel that was mapped during the national land registration but has no title yet. A land officer checks your papers and the land, then approves or rejects your request.</p>
+
+    <form method="post" enctype="multipart/form-data" class="mt-3" novalidate>
       {% csrf_token %}
-      {% include "includes/form_fields.html" %}
-      <button class="btn btn-primary" type="submit">Send registration request</button>
+      {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+      {% if form.errors %}<div class="alert alert-danger">Some details need fixing. They are marked below.</div>{% endif %}
+
+      <fieldset class="panel">
+        <legend class="h3">About you</legend>
+        {% include "includes/field.html" with field=form.full_name %}
+        {% include "includes/field.html" with field=form.national_id %}
+        {% include "includes/field.html" with field=form.phone %}
+        {% include "includes/field.html" with field=form.is_married %}
+      </fieldset>
+
+      <fieldset class="panel">
+        <legend class="h3">The land</legend>
+        {% include "includes/field.html" with field=form.location %}
+        {% include "includes/field.html" with field=form.upi %}
+        {% include "includes/field.html" with field=form.size_sqm %}
+        {% include "includes/field.html" with field=form.land_use %}
+      </fieldset>
+
+      <fieldset class="panel">
+        <legend class="h3">Papers</legend>
+        <p class="small text-body-secondary">Attach a clear photo or scan of each paper. Your files are stored privately: only land officers can open them.</p>
+        {% include "includes/field.html" with field=form.confirmation %}
+        {% include "includes/field.html" with field=form.cell_committee %}
+        {% include "includes/field.html" with field=form.civil_status %}
+        {% include "includes/field.html" with field=form.spouse_agreement %}
+      </fieldset>
+
+      <button class="btn btn-primary btn-lg" type="submit">Send registration request</button>
     </form>
   </div>
+
+  <aside class="col-lg-4 offset-lg-1">
+    <section class="panel">
+      <h2 class="h3">Before you start</h2>
+      <p>You need:</p>
+      <ul>
+        <li>your <strong>national ID</strong></li>
+        <li>your <strong>parcel number confirmation sheet</strong>, which shows the parcel's UPI</li>
+        <li>the <strong>land ownership information document</strong> from your cell land committee, which shows how you got the land</li>
+        <li>if you are married: your <strong>civil status certificate</strong> and a <strong>notarized spouse agreement</strong></li>
+      </ul>
+      <p class="small text-body-secondary mb-0">These are the papers Irembo lists for first land registration with the National Land Authority. The officer will also check your original ID and make sure nobody else claims the parcel.</p>
+    </section>
+  </aside>
 </div>
 {% endblock %}

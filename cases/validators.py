@@ -4,6 +4,10 @@ from django.core.exceptions import ValidationError
 
 MAX_SCAN_BYTES = 5 * 1024 * 1024  # 5 MB
 
+# The content type sent when staff open a stored scan.
+SCAN_CONTENT_TYPES = {".pdf": "application/pdf", ".png": "image/png",
+                      ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
+
 # The first bytes of each allowed file type. Checking them stops a renamed file
 # (for example a program renamed to .pdf) from being accepted.
 SIGNATURES = {

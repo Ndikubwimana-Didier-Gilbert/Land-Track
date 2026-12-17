@@ -13,6 +13,7 @@ urlpatterns = [
     # Staff zone
     path("staff/applications/", views.application_list, name="application_list"),
     path("staff/applications/<int:pk>/", views.application_detail, name="application_detail"),
+    path("staff/applications/papers/<int:pk>/", views.application_scan, name="application_scan"),
     path("staff/owners/", views.owner_list, name="owner_list"),
     path("staff/owners/add/", views.owner_add, name="owner_add"),
     path("staff/owners/<int:pk>/delete/", views.owner_delete, name="owner_delete"),

@@ -18,9 +18,8 @@ from .forms import (
 from .models import (
     Case, Claim, ClaimDocument, Payment, Project, ValuationItem, ValuationReport, log_event, sha256_of,
 )
+from .validators import SCAN_CONTENT_TYPES
 
-SCAN_CONTENT_TYPES = {".pdf": "application/pdf", ".png": "image/png",
-                      ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
 
 # ---------------------------------------------------------------- public zone
 

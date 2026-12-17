@@ -1,20 +1,25 @@
+import os
+
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import Count, Q, Sum
-from django.http import JsonResponse
+from django.http import FileResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from cases.models import (
     PAYMENT_DEADLINE_DAYS, WARNING_DAYS, Case, Claim, ClaimDocument, Payment,
 )
+from cases.validators import SCAN_CONTENT_TYPES
 
 from .decorators import confirm_delete, staff_required
 from .forms import (
-    ApplicationForm, ApproveApplicationForm, LocationForm, OwnerForm, OwnershipFormSet,
-    ParcelForm, RejectApplicationForm, TrackApplicationForm,
+    ApplicationChecksForm, ApplicationDocumentForm, ApplicationForm, ApproveApplicationForm,
+    LocationForm, OwnerForm, OwnershipFormSet, ParcelForm, RejectApplicationForm, TrackApplicationForm,
 )
-from .models import DISTRICTS, Application, Location, Owner, Ownership, Parcel
+from .models import (
+    DISTRICTS, Application, ApplicationDocument, Location, Owner, Ownership, Parcel, sha256_of,
+)
 
 # ---------------------------------------------------------------- public zone
 
@@ -66,9 +71,12 @@ def api_stats(request):
 
 
 def apply(request):
-    form = ApplicationForm(request.POST or None)
+    form = ApplicationForm(request.POST or None, request.FILES or None)
     if request.method == "POST" and form.is_valid():
-        application = form.save()
+        with transaction.atomic():
+            application = form.save()
+            for doc_type, upload in form.uploaded_papers():
+                save_paper(application, doc_type, upload, user=None)
         return render(request, "public/apply_done.html", {"application": application})
     return render(request, "public/apply.html", {"form": form})
 
@@ -81,8 +89,11 @@ def track_application(request):
         searched = True
         reference = form.cleaned_data["reference"].strip().upper()
         application = Application.objects.filter(reference=reference).first()
+    missing = []
+    if application:
+        missing = [ApplicationDocument.DocType(d).label for d in application.missing_documents()]
     return render(request, "public/track_application.html",
-                  {"form": form, "application": application, "searched": searched})
+                  {"form": form, "application": application, "searched": searched, "missing": missing})
 
 
 # ---------------------------------------------------------------- staff: applications
@@ -100,16 +111,48 @@ def application_list(request):
     })
 
 
+def save_paper(application, doc_type, upload, user):
+    """Store (or replace) one paper of an application, with its fingerprint."""
+    fingerprint = sha256_of(upload)
+    upload.seek(0)
+    old = application.documents.filter(doc_type=doc_type).first()
+    if old:
+        old.delete()  # also deletes the old file
+    return ApplicationDocument.objects.create(application=application, doc_type=doc_type, scan=upload,
+                                              scan_sha256=fingerprint, uploaded_by=user)
+
+
 @staff_required
 def application_detail(request, pk):
     application = get_object_or_404(Application, pk=pk)
-    approve_form = ApproveApplicationForm()
+    approve_form = ApproveApplicationForm(initial={"upi": application.upi})
     reject_form = RejectApplicationForm()
+    checks_form = ApplicationChecksForm(instance=application)
+    paper_form = ApplicationDocumentForm()
 
     if request.method == "POST" and application.status == Application.Status.SUBMITTED:
-        if "approve" in request.POST:
+        if "checks" in request.POST:
+            checks_form = ApplicationChecksForm(request.POST, instance=application)
+            if checks_form.is_valid():
+                application = checks_form.save(commit=False)
+                application.checked_by = request.user
+                application.checked_at = timezone.now()
+                application.save()
+                messages.success(request, "Checks saved.")
+                return redirect("registry:application_detail", pk=pk)
+        elif "add_paper" in request.POST:
+            paper_form = ApplicationDocumentForm(request.POST, request.FILES)
+            if paper_form.is_valid():
+                document = save_paper(application, paper_form.cleaned_data["doc_type"],
+                                      paper_form.cleaned_data["scan"], user=request.user)
+                messages.success(request, f"{document.get_doc_type_display()} added.")
+                return redirect("registry:application_detail", pk=pk)
+        elif "approve" in request.POST:
             approve_form = ApproveApplicationForm(request.POST)
-            if approve_form.is_valid():
+            blockers = application.approval_blockers()
+            if blockers:
+                messages.error(request, "This application cannot be approved yet: " + "; ".join(blockers) + ".")
+            elif approve_form.is_valid():
                 approve_application(application, approve_form.cleaned_data["upi"], request.user)
                 messages.success(request, f"{application.reference} approved; parcel "
                                           f"{application.parcel.upi} registered.")
@@ -127,7 +170,23 @@ def application_detail(request, pk):
 
     return render(request, "staff/application_detail.html", {
         "application": application, "approve_form": approve_form, "reject_form": reject_form,
+        "checks_form": checks_form, "paper_form": paper_form,
+        "documents": application.documents.select_related("uploaded_by"),
+        "missing": [ApplicationDocument.DocType(d).label for d in application.missing_documents()],
+        "blockers": application.approval_blockers(), "warnings": application.warnings(),
     })
+
+
+@staff_required
+def application_scan(request, pk):
+    """Send an application paper to signed-in staff only. Papers are never public files."""
+    document = get_object_or_404(ApplicationDocument.objects.select_related("application"), pk=pk)
+    ext = os.path.splitext(document.scan.name)[1].lower()
+    response = FileResponse(document.scan.open("rb"),
+                            filename=f"{document.application.reference}-{document.doc_type}{ext}",
+                            content_type=SCAN_CONTENT_TYPES.get(ext, "application/octet-stream"))
+    response["Cache-Control"] = "private, no-store"
+    return response
 
 
 @transaction.atomic

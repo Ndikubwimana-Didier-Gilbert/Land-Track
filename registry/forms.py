@@ -1,6 +1,10 @@
 from django import forms
 
-from .models import Application, Location, Owner, Ownership, Parcel, upi_validator
+from cases.validators import validate_scan
+
+from .models import Application, ApplicationDocument, Location, Owner, Ownership, Parcel, upi_validator
+
+D = ApplicationDocument.DocType
 
 
 class BootstrapMixin:
@@ -33,11 +37,67 @@ class GroupedLocationMixin:
         self.fields["location"].label = "Sector (district)"
 
 
+def scan_field(doc_type, required, help_text=""):
+    return forms.FileField(
+        label=D(doc_type).label, required=required, validators=[validate_scan],
+        help_text=help_text or "PDF, JPG or PNG, up to 5 MB.",
+        widget=forms.ClearableFileInput(attrs={"accept": ".pdf,.jpg,.jpeg,.png"}),
+    )
+
+
 class ApplicationForm(BootstrapMixin, GroupedLocationMixin, forms.ModelForm):
+    """First registration, with the papers Irembo / the National Land Authority ask for."""
+
+    confirmation = scan_field(D.CONFIRMATION_SHEET, True,
+                              "The sheet showing your parcel's UPI. PDF, JPG or PNG, up to 5 MB.")
+    cell_committee = scan_field(D.CELL_COMMITTEE, True,
+                                "Issued by your cell land committee. It shows how you got the land. "
+                                "PDF, JPG or PNG, up to 5 MB.")
+    civil_status = scan_field(D.CIVIL_STATUS, False, "Only if you are married.")
+    spouse_agreement = scan_field(D.SPOUSE_AGREEMENT, False, "Only if you are married.")
+
+    # Form field name -> document type, in the order they are saved.
+    PAPERS = {"confirmation": D.CONFIRMATION_SHEET, "cell_committee": D.CELL_COMMITTEE,
+              "civil_status": D.CIVIL_STATUS, "spouse_agreement": D.SPOUSE_AGREEMENT}
+
     class Meta:
         model = Application
-        fields = ["full_name", "national_id", "phone", "location", "size_sqm", "land_use"]
-        widgets = {"national_id": forms.TextInput(attrs={"inputmode": "numeric", "maxlength": 16})}
+        fields = ["full_name", "national_id", "phone", "location", "upi", "size_sqm", "land_use",
+                  "is_married"]
+        labels = {"national_id": "National ID"}
+        widgets = {"national_id": forms.TextInput(attrs={"inputmode": "numeric", "maxlength": 16}),
+                   "upi": forms.TextInput(attrs={"placeholder": "1/02/03/04/1234"})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["upi"].required = True
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("is_married"):
+            for name in ("civil_status", "spouse_agreement"):
+                if not cleaned.get(name) and name not in self.errors:
+                    self.add_error(name, "Married applicants must attach this paper.")
+        return cleaned
+
+    def uploaded_papers(self):
+        """(document type, uploaded file) for every paper that was attached."""
+        return [(doc_type, self.cleaned_data[name]) for name, doc_type in self.PAPERS.items()
+                if self.cleaned_data.get(name)]
+
+
+class ApplicationChecksForm(BootstrapMixin, forms.ModelForm):
+    class Meta:
+        model = Application
+        fields = list(Application.CHECKS)
+
+
+class ApplicationDocumentForm(BootstrapMixin, forms.Form):
+    """Staff add a paper the applicant brought to the office (or replace a bad scan)."""
+
+    doc_type = forms.ChoiceField(label="Paper", choices=D.choices)
+    scan = forms.FileField(label="Scanned copy", validators=[validate_scan],
+                           help_text="PDF, JPG or PNG, up to 5 MB.")
 
 
 class TrackApplicationForm(BootstrapMixin, forms.Form):

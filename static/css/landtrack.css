@@ -24,7 +24,7 @@
 
 body { display: flex; flex-direction: column; min-height: 100vh; font-size: 1.0625rem; line-height: 1.55; }
 main { flex: 1; }
-h1, h2, h3 { color: var(--lt-navy); font-weight: 700; letter-spacing: -.01em; }
+h1, h2, h3, .h1, .h2, .h3 { color: var(--lt-navy); font-weight: 700; letter-spacing: -.01em; }
 h1 { font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem); line-height: 1.15; }
 h2 { font-size: 1.4rem; }
 h3 { font-size: 1.15rem; }
@@ -89,7 +89,6 @@ h3 { font-size: 1.15rem; }
 .rights .art { white-space: nowrap; font-size: .8rem; color: var(--lt-green); font-weight: 700; margin-left: .25rem; }
 .papers-table th { width: 42%; font-weight: 700; color: var(--lt-navy); }
 .papers-table th, .papers-table td { padding: .65rem .5rem; vertical-align: top; }
-.register-band h2 { font-weight: 700; }
 .register-band { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: center; justify-content: space-between;
   background: #fff; border: 1px solid var(--lt-line); border-left: 4px solid var(--lt-green); border-radius: .5rem; padding: 1.25rem 1.4rem; }
 .steps { counter-reset: step; list-style: none; padding: 0; }

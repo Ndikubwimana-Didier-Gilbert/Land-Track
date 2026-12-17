@@ -3,27 +3,87 @@
 {% block content %}
 <div class="page-head"><h1 class="num">{{ application.reference }}</h1>
   <span class="badge fs-6 text-bg-{{ application.status|status_colour }}">{{ application.get_status_display }}</span></div>
+
+{% if application.status == "submitted" and warnings %}
+<div class="hold mb-4" role="status">
+  <strong>Look into this before approving:</strong>
+  <ul>{% for note in warnings %}<li>{{ note }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
 <div class="row g-4">
-  <div class="col-lg-6"><section class="panel">
-    <dl class="row mb-0">
-      <dt class="col-sm-5">Applicant</dt><dd class="col-sm-7">{{ application.full_name }}</dd>
-      <dt class="col-sm-5">National ID</dt><dd class="col-sm-7 num">{{ application.national_id }}</dd>
-      <dt class="col-sm-5">Phone</dt><dd class="col-sm-7">{{ application.phone|default:"-" }}</dd>
-      <dt class="col-sm-5">Location</dt><dd class="col-sm-7">{{ application.location }}</dd>
-      <dt class="col-sm-5">Size</dt><dd class="col-sm-7 num">{{ application.size_sqm }} m²</dd>
-      <dt class="col-sm-5">Land use</dt><dd class="col-sm-7">{{ application.get_land_use_display }}</dd>
-      <dt class="col-sm-5">Sent</dt><dd class="col-sm-7">{{ application.created_at|date:"j M Y, H:i" }}</dd>
-      {% if application.processed_by %}<dt class="col-sm-5">Processed by</dt><dd class="col-sm-7">{{ application.processed_by.username }} on {{ application.processed_at|date:"j M Y" }}</dd>{% endif %}
-      {% if application.parcel %}<dt class="col-sm-5">Parcel</dt><dd class="col-sm-7 num">{{ application.parcel.upi }}</dd>{% endif %}
-      {% if application.rejection_reason %}<dt class="col-sm-5">Reason</dt><dd class="col-sm-7">{{ application.rejection_reason }}</dd>{% endif %}
-    </dl></section></div>
+  <div class="col-lg-6">
+    <section class="panel">
+      <h2>Applicant and land</h2>
+      <dl class="row mb-0">
+        <dt class="col-sm-5">Applicant</dt><dd class="col-sm-7">{{ application.full_name }}</dd>
+        <dt class="col-sm-5">National ID</dt><dd class="col-sm-7 num">{{ application.national_id }}</dd>
+        <dt class="col-sm-5">Married</dt><dd class="col-sm-7">{{ application.is_married|yesno:"Yes,No" }}</dd>
+        <dt class="col-sm-5">Phone</dt><dd class="col-sm-7">{{ application.phone|default:"-" }}</dd>
+        <dt class="col-sm-5">Location</dt><dd class="col-sm-7">{{ application.location }}</dd>
+        <dt class="col-sm-5">UPI given</dt><dd class="col-sm-7 num">{{ application.upi|default:"-" }}</dd>
+        <dt class="col-sm-5">Size</dt><dd class="col-sm-7 num">{{ application.size_sqm }} m²</dd>
+        <dt class="col-sm-5">Land use</dt><dd class="col-sm-7">{{ application.get_land_use_display }}</dd>
+        <dt class="col-sm-5">Sent</dt><dd class="col-sm-7">{{ application.created_at|date:"j M Y, H:i" }}</dd>
+        {% if application.processed_by %}<dt class="col-sm-5">Processed by</dt><dd class="col-sm-7">{{ application.processed_by.username }} on {{ application.processed_at|date:"j M Y" }}</dd>{% endif %}
+        {% if application.parcel %}<dt class="col-sm-5">Parcel</dt><dd class="col-sm-7 num">{{ application.parcel.upi }}</dd>{% endif %}
+        {% if application.rejection_reason %}<dt class="col-sm-5">Reason</dt><dd class="col-sm-7">{{ application.rejection_reason }}</dd>{% endif %}
+      </dl>
+    </section>
+
+    <section class="panel">
+      <h2>Papers</h2>
+      <table class="table table-sm align-middle">
+        <thead><tr><th>Paper</th><th>Added</th><th>Fingerprint</th><th></th></tr></thead>
+        <tbody>
+        {% for doc in documents %}
+          <tr>
+            <td>{{ doc.get_doc_type_display }}</td>
+            <td class="small">{{ doc.uploaded_at|date:"j M Y" }}<br>{% if doc.uploaded_by %}by {{ doc.uploaded_by.username }}{% else %}by the applicant{% endif %}</td>
+            <td class="num small">{{ doc.short_fingerprint }}</td>
+            <td><a href="{% url 'registry:application_scan' doc.pk %}" target="_blank" rel="noopener">Open</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4" class="text-body-secondary">No papers attached.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% if missing %}<p class="text-danger mb-3"><strong>Missing:</strong> {{ missing|join:", " }}</p>{% endif %}
+
+      {% if application.status == "submitted" %}
+      <details{% if paper_form.errors %} open{% endif %}>
+        <summary>Add a paper the applicant brought to the office</summary>
+        <form method="post" enctype="multipart/form-data" class="mt-2" novalidate>{% csrf_token %}
+          {% with form=paper_form %}{% include "includes/form_fields.html" %}{% endwith %}
+          <button class="btn btn-sm btn-outline-primary" name="add_paper" value="1">Add paper</button>
+        </form>
+      </details>
+      {% endif %}
+    </section>
+  </div>
+
   {% if application.status == "submitted" %}
   <div class="col-lg-6">
     <form method="post" class="panel" novalidate>{% csrf_token %}
-      <h2>Approve</h2><p>Give the parcel its official UPI. The owner and parcel are added to the register.</p>
-      {% with form=approve_form %}{% include "includes/form_fields.html" %}{% endwith %}
-      <button class="btn btn-primary" name="approve" value="1">Approve and register parcel</button>
+      <h2>Officer checks</h2>
+      <p class="small text-body-secondary">Tick each one only after you have done it. Your name and the time are saved.</p>
+      {% with form=checks_form %}{% include "includes/form_fields.html" %}{% endwith %}
+      {% if application.checked_by %}<p class="small text-body-secondary">Last saved by {{ application.checked_by.username }} on {{ application.checked_at|date:"j M Y, H:i" }}.</p>{% endif %}
+      <button class="btn btn-outline-primary" name="checks" value="1">Save checks</button>
     </form>
+
+    <form method="post" class="panel" novalidate>{% csrf_token %}
+      <h2>Approve</h2>
+      {% if blockers %}
+        <div class="hold mb-3"><strong>Not ready to approve:</strong>
+          <ul>{% for reason in blockers %}<li>{{ reason }}</li>{% endfor %}</ul></div>
+      {% else %}
+        <p>Confirm the parcel's official UPI. The owner and parcel are added to the register.</p>
+      {% endif %}
+      {% with form=approve_form %}{% include "includes/form_fields.html" %}{% endwith %}
+      <button class="btn btn-primary" name="approve" value="1"{% if blockers %} disabled{% endif %}>Approve and register parcel</button>
+    </form>
+
     <form method="post" class="panel" novalidate>{% csrf_token %}
       <h2>Reject</h2>
       {% with form=reject_form %}{% include "includes/form_fields.html" %}{% endwith %}
