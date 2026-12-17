@@ -62,9 +62,10 @@ pip install -r requirements.txt
 python manage.py migrate
 python manage.py runserver
 ```
+**We even hosted our django app on pythonanywhere Plaform** https://ndgilbert.pythonanywhere.com/ 
 
-Open http://127.0.0.1:8000/ and click **Staff sign in** (top right):
-**We even hosted our django app on pythonanywhere Plaform** https://ndgilbert.pythonanywhere.com/
+**Run it locally =>** Open http://127.0.0.1:8000/ and click **Staff sign in** (top right):
+
 | Username | Password |
 |---|---|
 | `admin` | `LandTrack@2026` |
